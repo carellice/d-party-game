@@ -22,23 +22,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private class LogoInk(val face: List<Color>, val side: Color)
+internal class LogoInk(val face: List<Color>, val side: Color)
 
 private val Warm = LogoInk(listOf(Color(0xFFFFE9A3), Palette.Sun, Palette.Ember), Color(0xFF8E3A12))
 private val Cool = LogoInk(listOf(Color(0xFFC9F4F8), Palette.Sky, Palette.Lagoon), Color(0xFF134A56))
 
 private const val LETTERS = 9
+private val LetterBleed = 18.dp
 
 /**
  * The title as chunky block letters: they drop in one after another, then keep rolling
@@ -69,7 +73,7 @@ fun GameLogo(modifier: Modifier = Modifier, scale: Float = 1f) {
 }
 
 @Composable
-private fun LogoWord(
+internal fun LogoWord(
     word: String,
     firstIndex: Int,
     ink: LogoInk,
@@ -89,13 +93,22 @@ private fun LogoWord(
             Box(
                 Modifier
                     .padding(horizontal = 1.dp)
+                    // room for the block's side and shadow, which the layer would cut, without spreading the letters
+                    .layout { measurable, _ ->
+                        val letter = measurable.measure(Constraints())
+                        val bleed = LetterBleed.roundToPx()
+                        layout(letter.width - 2 * bleed, letter.height - 2 * bleed) { letter.place(-bleed, -bleed) }
+                    }
                     .graphicsLayer {
                         translationY = sin(swing) * 5.dp.toPx() * t - (1f - t) * 40.dp.toPx()
                         rotationZ = cos(swing) * 4f * t
                         scaleX = pop
                         scaleY = pop
                         alpha = t
+                        // the blurred, gradient-filled letters are costly: rasterise once, then only move the picture
+                        compositingStrategy = CompositingStrategy.Offscreen
                     }
+                    .padding(LetterBleed)
             ) {
                 val text = letter.toString()
                 // extruded side of the block, darkest and blurred at the bottom

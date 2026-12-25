@@ -117,6 +117,9 @@ fun Modifier.starfield(): Modifier = drawBehind {
 // The two building blocks every control is made of
 // ---------------------------------------------------------------------------------------
 
+/** Bottom of a carved slot. */
+val WellFloor = Color(0xFF0B1228)
+
 /** Neutral plastic for secondary controls. */
 val Slate = Color(0xFF2C3F74)
 
@@ -163,7 +166,7 @@ fun Raised(
 fun Modifier.well(
     shape: Shape,
     ring: Color = Color.Black.copy(alpha = 0.55f),
-    floor: Color = Color(0xFF0B1228),
+    floor: Color = WellFloor,
 ): Modifier = this
     .background(Color.White.copy(alpha = 0.13f), shape)
     .padding(bottom = 1.5.dp)
@@ -181,7 +184,7 @@ fun Modifier.well(
 
 /** A [Raised] block that behaves like a key: sinks under the finger, clicks, and plays the tap sound. */
 @Composable
-private fun PushKey(
+internal fun PushKey(
     onClick: () -> Unit,
     color: Color,
     modifier: Modifier = Modifier,
@@ -237,11 +240,12 @@ fun ChunkyButton(
     contentColor: Color = Palette.Night,
     caption: String? = null,
     fontSize: TextUnit = 18.sp,
+    disabledColor: Color = Color(0xFF34426A),
 ) {
     val depth = 6.dp
     PushKey(
         onClick = onClick,
-        color = if (enabled) color else Color(0xFF34426A),
+        color = if (enabled) color else disabledColor,
         modifier = modifier
             .fillMaxWidth()
             .height((if (caption != null) 72.dp else 58.dp) + depth),
@@ -278,8 +282,8 @@ fun ChunkyButton(
 
 /** Secondary action: same key, lower and in neutral plastic. */
 @Composable
-fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PushKey(onClick, Slate, modifier, depth = 4.dp, shape = RoundedCornerShape(16.dp)) {
+fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Slate) {
+    PushKey(onClick, color, modifier, depth = 4.dp, shape = RoundedCornerShape(16.dp)) {
         Text(
             text,
             Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
@@ -291,9 +295,9 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 @Composable
-fun RoundIconButton(glyph: String, description: String, onClick: () -> Unit) {
+fun RoundIconButton(glyph: String, description: String, onClick: () -> Unit, color: Color = Slate) {
     PushKey(
-        onClick, Slate,
+        onClick, color,
         Modifier.size(width = 38.dp, height = 41.dp),
         depth = 3.dp, shape = CircleShape, description = description,
     ) {
@@ -307,7 +311,13 @@ fun RoundIconButton(glyph: String, description: String, onClick: () -> Unit) {
 
 /** Segmented choice: a carved tray with one raised key that slides under the selected option. */
 @Composable
-fun <T> Toggle(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+fun <T> Toggle(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    accent: Color = Palette.Sun,
+    floor: Color = WellFloor,
+) {
     val sfx = LocalSfx.current
     val keyHeight = 46.dp
     val keyDepth = 4.dp
@@ -317,13 +327,13 @@ fun <T> Toggle(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Uni
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .well(RoundedCornerShape(18.dp))
+            .well(RoundedCornerShape(18.dp), floor = floor)
             .padding(5.dp)
     ) {
         val segment = maxWidth / options.size
         val x by animateDpAsState(segment * index, spring(dampingRatio = 0.72f, stiffness = 520f), label = "key")
         Raised(
-            Palette.Sun,
+            accent,
             Modifier
                 .offset(x = x)
                 .size(segment, keyHeight),
@@ -372,6 +382,8 @@ fun GameTextField(
     accent: Color = Palette.Sun,
     placeholder: String? = null,
     showLabel: Boolean = true,
+    floor: Color = WellFloor,
+    modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
     val interaction = remember { MutableInteractionSource() }
@@ -379,7 +391,7 @@ fun GameTextField(
     val ring by animateColorAsState(if (focused) accent else Color.Black.copy(alpha = 0.55f), label = "ring")
     val style = TextStyle(color = Palette.Cream, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (showLabel) Label(label, Modifier.padding(start = 6.dp), color = accent.copy(alpha = if (focused) 1f else 0.8f))
         BasicTextField(
             value = value,
@@ -395,7 +407,7 @@ fun GameTextField(
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             modifier = Modifier
                 .fillMaxWidth()
-                .well(RoundedCornerShape(16.dp), ring = ring)
+                .well(RoundedCornerShape(16.dp), ring = ring, floor = floor)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             decorationBox = { field ->
                 Box {
@@ -522,10 +534,11 @@ fun GameDialog(
     title: String,
     onDismiss: () -> Unit,
     actions: @Composable RowScope.() -> Unit,
+    color: Color = Color(0xFF263A72),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        Raised(Color(0xFF263A72), depth = 9.dp, shape = RoundedCornerShape(28.dp)) {
+        Raised(color, depth = 9.dp, shape = RoundedCornerShape(28.dp)) {
             Column(
                 Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),

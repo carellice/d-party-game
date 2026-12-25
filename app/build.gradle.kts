@@ -69,6 +69,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":funcouple"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

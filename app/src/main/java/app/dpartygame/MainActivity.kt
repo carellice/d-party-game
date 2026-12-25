@@ -1,49 +1,102 @@
 package app.dpartygame
 
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
-import androidx.compose.ui.*
-import androidx.compose.ui.draw.*
-import androidx.compose.ui.geometry.*
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.*
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight.Companion.Black
 import androidx.compose.ui.text.font.FontWeight.Companion.Bold
-import androidx.compose.ui.unit.*
+import androidx.compose.ui.text.font.FontWeight.Companion.ExtraBold
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.dpartygame.impostore.ImpostoreActivity
+import com.flaviocecca.ondalunga.LocalSfx
+import com.flaviocecca.ondalunga.SettingsStore
+import com.flaviocecca.ondalunga.Sfx
+import com.flaviocecca.ondalunga.Sound
+import com.flaviocecca.ondalunga.ui.LogoInk
+import com.flaviocecca.ondalunga.ui.LogoWord
+import com.flaviocecca.ondalunga.ui.PushKey
 import kotlinx.coroutines.delay
-import kotlin.math.*
+import kotlin.math.PI
 
-private val ivory = Color(0xfffff3d9)
-private val mint = Color(0xff76f4d0)
-private val gold = Color(0xffffd260)
-private val night = Color(0xff131129)
+private enum class Game(
+    val title: String,
+    val blurb: String,
+    val players: String,
+    val activity: Class<out Activity>,
+    val box: Color,
+    val ink: Color,
+    val cover: DrawScope.(Float) -> Unit,
+) {
+    WAVE("Onda Lunga", "Un indizio, un bersaglio", "2+", com.flaviocecca.ondalunga.MainActivity::class.java,
+        Color(0xFF1D3473), Ivory, DrawScope::dialCover),
+    IMPOSTOR("Impostore", "Uno di voi sta mentendo", "3–12", ImpostoreActivity::class.java,
+        Color(0xFF146350), Ivory, DrawScope::impostorCover),
+    TOP("Topperia", "Indovina la top 10", "1–2", it.topperia.game.MainActivity::class.java,
+        Color(0xFF5A2BB8), Ivory, DrawScope::podiumCover),
+    COUPLE("FunCouple", "Solo per voi due", "2", com.funcouple.app.MainActivity::class.java,
+        Color(0xFFFFDCCB), Color(0xFF6B1030), DrawScope::heartsCover),
+}
+
+/** The draw is for the whole group, so the game for couples stays out of it. */
+private val Drawable = Game.entries - Game.COUPLE
+
+private val TitleInk = LogoInk(listOf(Color.White, Ivory, Color(0xFFFFD27A)), Color(0xFF6B1030))
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(SystemBarStyle.dark(TRANSPARENT), SystemBarStyle.dark(TRANSPARENT))
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = ivory)) {
-                Lobby { wave ->
-                    val game = if (wave) com.flaviocecca.ondalunga.MainActivity::class.java
-                               else it.topperia.game.MainActivity::class.java
-                    startActivity(Intent(this, game))
-                    @Suppress("DEPRECATION")
-                    overridePendingTransition(R.anim.enter_game, R.anim.leave_lobby)
+            MaterialTheme(darkColorScheme()) {
+                val context = LocalContext.current.applicationContext
+                val sfx = remember { SettingsStore(context).let { store -> Sfx(context) { store.value } } }
+                DisposableEffect(Unit) { onDispose { sfx.release() } }
+                // the boxes are drawn to size: cap very large system fonts, and shrink the text with them on narrow screens
+                val density = LocalDensity.current
+                val textScale = density.fontScale.coerceAtMost(1.15f) * (LocalConfiguration.current.screenWidthDp / 400f).coerceAtMost(1f)
+                CompositionLocalProvider(
+                    LocalSfx provides sfx,
+                    LocalDensity provides Density(density.density, textScale),
+                ) {
+                    Lobby { game ->
+                        startActivity(Intent(this, game.activity))
+                        @Suppress("DEPRECATION")
+                        overridePendingTransition(R.anim.enter_game, R.anim.leave_lobby)
+                    }
                 }
             }
         }
@@ -51,136 +104,143 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Lobby(open: (Boolean) -> Unit) {
-    var pending by remember { mutableStateOf<Boolean?>(null) }
+private fun Lobby(open: (Game) -> Unit) {
+    var pending by remember { mutableStateOf<Game?>(null) }
     var drawing by remember { mutableStateOf(false) }
-    var spotlight by remember { mutableStateOf<Boolean?>(null) }
-    val wave = rememberInfiniteTransition(label = "Oscillazione")
-    val phase by wave.animateFloat(-1f, 1f,
-        infiniteRepeatable(tween(1900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "Lancetta")
+    var spotlight by remember { mutableStateOf<Game?>(null) }
+    var face by remember { mutableIntStateOf(5) }
+    val sfx = LocalSfx.current
+    val roll = remember { Animatable(0f) }
     LaunchedEffect(pending) {
         val choice = pending ?: return@LaunchedEffect
         if (drawing) {
-            repeat(6) { spotlight = it % 2 == 0; delay(65L + it * 16) }
+            // the light runs over the boxes and slows down on the chosen one
+            val steps = Drawable.size * 4 + Drawable.indexOf(choice)
+            for (step in 0..steps) {
+                spotlight = Drawable[step % Drawable.size]
+                face = (face + step) % 6 + 1
+                sfx?.play(Sound.TICK)
+                delay(45L + 190L * step * step / (steps * steps))
+            }
+            sfx?.play(Sound.BULLSEYE)
         }
         spotlight = choice
-        delay(if (drawing) 325 else 125)
+        delay(if (drawing) 600 else 125)
         open(choice)
         delay(400)
         pending = null
         drawing = false
         spotlight = null
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(
-        listOf(Color(0xff31204b), night, Color(0xff201437)))).safeDrawingPadding(),
-        contentAlignment = Alignment.Center) {
-        val tall = (maxHeight * .31f).coerceIn(222.dp, 300.dp)
-        Column(Modifier.widthIn(max = 540.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.ic_launcher_art), "D", Modifier.size(44.dp).clip(CircleShape))
-                Spacer(Modifier.width(12.dp))
-                Text("Party Game", color = ivory, fontSize = 31.sp, fontWeight = Black, letterSpacing = (-1).sp)
-            }
-            Text("A cosa giochiamo?", color = ivory.copy(.78f), fontSize = 18.sp)
-            for (isWave in listOf(true, false)) {
-                GameTile(isWave, tall, phase, spotlight, pending == null) { pending = isWave }
-            }
-            OutlinedButton(onClick = { drawing = true; pending = kotlin.random.Random.nextBoolean() },
-                enabled = pending == null, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                border = BorderStroke(1.dp, ivory.copy(.32f))) {
-                Text(if (drawing) "Sorteggio in corso…" else "✦    Scegli per noi", fontSize = 17.sp, fontWeight = Bold)
+    LaunchedEffect(drawing) {
+        if (drawing) {
+            roll.snapTo(0f)
+            roll.animateTo(1080f, tween(1700, easing = LinearOutSlowInEasing))
+        }
+    }
+    val motion = rememberInfiniteTransition(label = "Palco")
+    val sway = motion.animateFloat(-1f, 1f, infiniteRepeatable(tween(1900), RepeatMode.Reverse), label = "Oscillazione")
+    val rays = motion.animateFloat(0f, 360f, infiniteRepeatable(tween(90_000, easing = LinearEasing)), label = "Raggi")
+    val wave = motion.animateFloat(0f, 2f * PI.toFloat(), infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "Titolo")
+
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFF7E57), Color(0xFFC92A55), Color(0xFF7A123F)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) { sunburst(Offset(size.width / 2, size.height * 0.15f), rays.value) }
+        BoxWithConstraints(Modifier.safeDrawingPadding().widthIn(max = 540.dp)) {
+            // title, die and gaps keep their size; the two shelves share the rest
+            val shelf = ((maxHeight - 304.dp) / 2).coerceIn(188.dp, 290.dp)
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Title(wave)
+                Game.entries.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        for (game in row) GameBox(game, shelf, sway, spotlight, pending == null, Modifier.weight(1f)) { pending = game }
+                    }
+                }
+                PushKey(
+                    onClick = { drawing = true; pending = Drawable.random() },
+                    color = Ivory,
+                    modifier = Modifier.fillMaxWidth().height(76.dp),
+                    depth = 8.dp,
+                    shape = RoundedCornerShape(24.dp),
+                    enabled = pending == null,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Art(Modifier.size(42.dp, 46.dp), 40f, 44f) { rotate(roll.value, Offset(20f, 21f)) { die(face) } }
+                        Text(if (drawing) "Il dado rotola…" else "Scegli per noi", color = Ink, fontSize = 21.sp, fontWeight = Black)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun GameTile(wave: Boolean, height: Dp, phase: Float, focus: Boolean?, enabled: Boolean, play: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(when {
-        pressed -> .96f
-        focus == wave -> 1.035f
-        focus != null -> .95f
-        else -> 1f
-    }, spring(.65f, 500f), label = "Pressione")
+private fun Title(wave: State<Float>) {
+    val intro = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { intro.animateTo(1f, tween(1100, easing = LinearEasing)) }
+    Column(
+        Modifier.clearAndSetSemantics { contentDescription = "D Party Game" },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        LogoWord("PARTY", 0, TitleInk, wave.value, intro.value, 0.98f)
+        LogoWord("GAME", 5, TitleInk, wave.value, intro.value, 0.98f, Modifier.offset(y = (-8).dp))
+    }
+}
+
+/** A board game box seen from the front: cover art, a badge with the players, the name on the lid. */
+@Composable
+private fun GameBox(
+    game: Game,
+    height: Dp,
+    sway: State<Float>,
+    spotlight: Game?,
+    enabled: Boolean,
+    modifier: Modifier,
+    play: () -> Unit,
+) {
+    val lit = spotlight == game
+    val lift by animateFloatAsState(if (lit) 1.06f else if (spotlight != null) 0.94f else 1f, spring(0.6f, 700f), label = "Risalto")
+    val dim by animateFloatAsState(if (spotlight != null && !lit) 0.55f else 1f, label = "Ombra")
     val arrival = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(if (wave) 40 else 145)
-        arrival.animateTo(1f, tween(490, easing = LinearOutSlowInEasing))
+        delay(120L + game.ordinal * 90L)
+        arrival.animateTo(1f, spring(0.68f, 240f))
     }
-    val accent = if (wave) mint else gold
-    val colors = if (wave) listOf(Color(0xff155066), Color(0xff106e82))
-                 else listOf(Color(0xff4a298e), Color(0xff803fbe))
-    val shape = RoundedCornerShape(30.dp)
-    Box(Modifier.fillMaxWidth().heightIn(min = height).graphicsLayer {
-        translationY = 48.dp.toPx() * (1 - arrival.value)
-        alpha = arrival.value
-        scaleX = scale
-        scaleY = scale
-    }.clip(shape).background(Brush.linearGradient(colors))
-        .border(if (focus == wave) 3.dp else 1.dp, accent.copy(if (focus == wave) 1f else .38f), shape)
-        .clickable(source, null, enabled, role = Role.Button, onClick = play)) {
-        Canvas(Modifier.align(Alignment.BottomEnd).fillMaxWidth(.42f).aspectRatio(1f).offset(x = 8.dp)) {
-            val u = size.width / 150
-            scale(u, u, Offset.Zero) {
-                drawCircle(accent.copy(.1f), 91f, Offset(95f, 105f))
-                if (wave) dial(phase) else podium(phase)
-                for ((x,y) in listOf(27f to 46f, 115f to 27f, 132f to 65f)) {
-                    rotate(phase * 24, Offset(x,y)) {
-                        drawLine(ivory, Offset(x-4,y),Offset(x+4,y),2f)
-                        drawLine(ivory, Offset(x,y-5),Offset(x,y+5),2f)
-                    }
-                }
+    PushKey(
+        onClick = play,
+        color = game.box,
+        modifier = modifier.height(height).graphicsLayer {
+            translationY = 90.dp.toPx() * (1 - arrival.value)
+            rotationZ = (1 - arrival.value) * if (game.ordinal % 2 == 0) -9f else 9f
+            alpha = arrival.value.coerceIn(0f, 1f) * dim
+            scaleX = lift
+            scaleY = lift
+        },
+        depth = 11.dp,
+        shape = RoundedCornerShape(24.dp),
+        enabled = enabled,
+    ) {
+        Column(Modifier.fillMaxSize().padding(vertical = 14.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Art(Modifier.fillMaxSize().padding(start = 6.dp, end = 6.dp, top = 26.dp, bottom = 6.dp), 100f, 76f) { game.cover(this, sway.value) }
+                Text(
+                    "${game.players} giocatori",
+                    Modifier.padding(start = 14.dp).background(game.ink, CircleShape).padding(horizontal = 9.dp, vertical = 2.dp),
+                    color = game.box, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = ExtraBold,
+                )
             }
-        }
-        Column(Modifier.padding(21.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (wave) "2+ GIOCATORI    /    INDIZI" else "1–2 GIOCATORI    /    TRIVIA",
-                color = accent, fontSize = 12.sp, fontWeight = Black, letterSpacing = 1.sp)
-            Text(if (wave) "Onda Lunga" else "Topperia", color = ivory,
-                fontSize = 33.sp, lineHeight = 37.sp, fontWeight = Black, letterSpacing = (-1).sp)
-            Text(if (wave) "Un indizio per trovare il bersaglio segreto." else "Indovina le dieci voci in classifica.",
-                Modifier.fillMaxWidth(.63f), color = ivory, fontSize = 16.sp, lineHeight = 21.sp)
-            Spacer(Modifier.height(3.dp))
-            Text("Gioca   →", Modifier.background(accent, CircleShape).padding(horizontal = 19.dp, vertical = 10.dp),
-                fontSize = 16.sp, color = night, fontWeight = Black)
+            Text(game.title, Modifier.padding(horizontal = 14.dp), color = game.ink, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = Black, letterSpacing = (-0.4).sp, maxLines = 1)
+            Text(
+                game.blurb, Modifier.padding(horizontal = 14.dp), color = game.ink.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
-}
-
-private fun DrawScope.dial(phase: Float) {
-    val c = Offset(77f, 116f)
-    drawArc(night, 180f, 180f, true, Offset(9f,48f), Size(136f,136f))
-    for (i in 0..11) {
-        val ink = when(i) { 7 -> gold; 6,8 -> Color(0xffff725c); else -> mint }
-        drawArc(ink, 181f + 15*i, 13f, false, Offset(27f,66f), Size(100f,100f), style = Stroke(21f))
-    }
-    rotate(40f * phase, c) {
-        drawLine(ivory, c, Offset(77f,49f), 5f, StrokeCap.Round)
-    }
-    drawRoundRect(night, Offset(6f,114f), Size(142f,13f), CornerRadius(7f))
-    drawCircle(ivory, 11f, c)
-    drawCircle(Color(0xffed545a), 6f, c)
-}
-
-private fun DrawScope.podium(phase: Float) {
-    for (i in 0..2) {
-        val h = listOf(46f,72f,33f)[i] + phase * (if (i == 1) 3 else -3)
-        val x = 10f + i * 44
-        drawRoundRect(listOf(mint,gold,Color(0xffff907e))[i], Offset(x,132-h),Size(40f,h),CornerRadius(7f))
-        repeat(listOf(2,1,3)[i]) { j ->
-            drawCircle(night, 3f, Offset(x + 20 + 9 * (j - listOf(.5f,0f,1f)[i]),146-h))
-        }
-    }
-    val star = Path()
-    repeat(10) { i ->
-        val a = i * PI / 5 - PI / 2
-        val r = if (i%2 == 0) 22 else 11
-        val x = 74 + (cos(a)*r).toFloat()
-        val y = 31 + (sin(a)*r).toFloat() + phase * 5
-        if (i == 0) star.moveTo(x,y) else star.lineTo(x,y)
-    }
-    star.close()
-    drawPath(star, gold)
 }

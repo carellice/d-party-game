@@ -10,3 +10,6 @@ local.properties
 keystore.properties
 *.keystore
 *.jks
+
+# immagini di FunCouple in chiaro: nel repository sta solo funcouple/images.zip, cifrato
+/funcouple/src/main/res/drawable-nodpi/

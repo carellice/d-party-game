@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FunCouple data is private to the couple and never leaves the device (Android 11 and earlier) -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="funcouple.xml" />
+</full-backup-content>

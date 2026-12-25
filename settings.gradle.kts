@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "DPartyGame"
-include(":app")
+include(":app", ":funcouple")
