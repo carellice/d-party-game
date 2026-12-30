@@ -49,6 +49,7 @@ import com.flaviocecca.ondalunga.Sound
 import com.flaviocecca.ondalunga.ui.LogoInk
 import com.flaviocecca.ondalunga.ui.LogoWord
 import com.flaviocecca.ondalunga.ui.PushKey
+import com.funcouple.app.PIN_PASSED
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 
@@ -93,7 +94,8 @@ class MainActivity : ComponentActivity() {
                     LocalDensity provides Density(density.density, textScale),
                 ) {
                     Lobby { game ->
-                        startActivity(Intent(this, game.activity))
+                        // only the PIN dialog leads to FunCouple
+                        startActivity(Intent(this, game.activity).putExtra(PIN_PASSED, game == Game.COUPLE))
                         @Suppress("DEPRECATION")
                         overridePendingTransition(R.anim.enter_game, R.anim.leave_lobby)
                     }
@@ -108,6 +110,8 @@ private fun Lobby(open: (Game) -> Unit) {
     var pending by remember { mutableStateOf<Game?>(null) }
     var drawing by remember { mutableStateOf(false) }
     var spotlight by remember { mutableStateOf<Game?>(null) }
+    var asking by remember { mutableStateOf(false) }
+    if (asking) PinDialog(Game.COUPLE.title, { asking = false }) { asking = false; pending = Game.COUPLE }
     var face by remember { mutableIntStateOf(5) }
     val sfx = LocalSfx.current
     val roll = remember { Animatable(0f) }
@@ -160,7 +164,9 @@ private fun Lobby(open: (Game) -> Unit) {
                 Title(wave)
                 Game.entries.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        for (game in row) GameBox(game, shelf, sway, spotlight, pending == null, Modifier.weight(1f)) { pending = game }
+                        for (game in row) GameBox(game, shelf, sway, spotlight, pending == null, Modifier.weight(1f)) {
+                            if (game == Game.COUPLE) asking = true else pending = game
+                        }
                     }
                 }
                 PushKey(

@@ -60,7 +60,14 @@ class RulesTest {
     @Test
     fun wordsAreUniqueAndEvenlySpread() {
         assertEquals(Words.all.size, Words.all.map { it.text.lowercase() }.toSet().size)
-        assertTrue(Words.all.groupBy { it.category }.values.all { it.size == 30 })
+        assertTrue(Words.all.groupBy { it.category }.values.all { it.size == 60 })
         assertTrue(Words.all.none { it.text.isBlank() || it.text != it.text.trim() })
+    }
+
+    @Test
+    fun cluesNeverGiveTheWordAway() {
+        val byClue = Words.all.groupBy { it.category to it.clue }
+        assertTrue(byClue.values.all { it.size >= 3 })
+        assertTrue(Words.all.none { it.clue.contains(it.text, ignoreCase = true) })
     }
 }

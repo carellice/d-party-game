@@ -269,17 +269,19 @@ private fun SetupPage(vm: ImpostoreViewModel) {
             Toggle((1..most).map { it to "$it" }, setup.impostors, { n -> vm.configure { it.copy(impostors = n) } }, Brass, FeltDark)
         }
         Panel {
-            Row(
-                Modifier.fillMaxWidth().toggleable(setup.hint, role = Role.Switch) { on -> vm.configure { it.copy(hint = on) } },
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Aiuta l’impostore", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Gli mostra la categoria della parola", color = Ivory.copy(alpha = 0.75f), fontSize = 14.sp, lineHeight = 18.sp)
-                }
-                GameSwitch(setup.hint)
-            }
+            Text("Aiuto per l’impostore", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Toggle(
+                listOf(Hint.CATEGORY to "Categoria", Hint.CLUE to "Indizio", Hint.NONE to "Nessuno"),
+                setup.hint, { h -> vm.configure { it.copy(hint = h) } }, Brass, FeltDark,
+            )
+            Text(
+                when (setup.hint) {
+                    Hint.CATEGORY -> "Gli mostra la categoria della parola, per esempio “Animali”"
+                    Hint.CLUE -> "Gli mostra un indizio che va bene per tante parole, per esempio “È piccolo”"
+                    Hint.NONE -> "Dovrà arrangiarsi ascoltando gli altri"
+                },
+                color = Ivory.copy(alpha = 0.75f), fontSize = 14.sp, lineHeight = 18.sp, minLines = 2,
+            )
         }
         GhostButton("Categorie · ${setup.categories.size} di ${Words.categories.size}", { categories = true }, color = FeltKey)
     }
@@ -392,7 +394,12 @@ private fun CardsPage(r: Round, vm: ImpostoreViewModel) {
                 SecretCard(
                     intro = if (impostor) "Tu sei" else "La parola è",
                     word = if (impostor) "L’impostore" else r.word.text,
-                    note = if (impostor && !vm.setup.hint) "Nessun aiuto" else r.word.category,
+                    // the others read what the impostor knows, too
+                    note = when (vm.setup.hint) {
+                        Hint.CATEGORY -> r.word.category
+                        Hint.CLUE -> "Indizio: ${r.word.clue}"
+                        Hint.NONE -> if (impostor) "Nessun aiuto" else r.word.category
+                    },
                     onSeen = { if (turn == r.turn) seen = true },
                 )
             }

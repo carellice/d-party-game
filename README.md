@@ -12,7 +12,7 @@ Il Sensitivo guarda il bersaglio e dà un indizio tra due estremi, per esempio *
 
 ## Impostore
 
-Da 3 a 12 giocatori. Tutti leggono la stessa parola segreta, tranne l’impostore. A turno si dice una sola parola, poi si discute e si vota. L’impostore scoperto può ancora indovinare la parola e rubare un punto. Ci sono 300 parole in 10 categorie e fino a 3 impostori per partita.
+Da 3 a 12 giocatori. Tutti leggono la stessa parola segreta, tranne l’impostore. A turno si dice una sola parola, poi si discute e si vota. L’impostore scoperto può ancora indovinare la parola e rubare un punto. Come aiuto può leggere la categoria della parola, un indizio generico che va bene per tante parole, oppure niente: si sceglie prima di dare le carte. Ci sono 720 parole in 12 categorie e fino a 3 impostori per partita.
 
 ## Topperia
 
@@ -20,7 +20,7 @@ Trova le dieci risposte di una classifica in dieci tentativi. Puoi giocare da so
 
 ## FunCouple
 
-Il gioco per la coppia, con la sua grafica e le sue impostazioni.
+Il gioco per la coppia, con la sua grafica e le sue impostazioni. Per ora si apre solo con un PIN, anche dal widget.
 
 ## Dati e aggiornamenti
 

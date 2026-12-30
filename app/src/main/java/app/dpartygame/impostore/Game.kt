@@ -4,7 +4,10 @@ import kotlin.random.Random
 
 enum class Phase { CARDS, TALK, VOTE, LAST_CHANCE, RESULT }
 
-data class Word(val text: String, val category: String)
+data class Word(val text: String, val category: String, val clue: String)
+
+/** What the impostor gets to read about the secret word. */
+enum class Hint { CATEGORY, CLUE, NONE }
 
 /** One hand of cards. Players are always referred to by their index in [players]. */
 data class Round(

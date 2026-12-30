@@ -1,21 +1,150 @@
 package app.dpartygame.impostore
 
-/** The secret words, by category: the category is the impostor's only hint. */
+/**
+ * The secret words, by category and then by clue: the impostor may be given either as a hint.
+ * A clue always fits several words, so that it never gives one away.
+ */
 object Words {
-    private val byCategory: Map<String, String> = linkedMapOf(
-        "Cibo" to "Pizza, Lasagne, Gelato, Tiramisù, Carbonara, Sushi, Polenta, Arancino, Parmigiano, Nutella, Pesto, Mozzarella, Popcorn, Hamburger, Cioccolato, Anguria, Minestrone, Cornetto, Focaccia, Caffè, Tartufo, Kebab, Risotto, Cannolo, Prosciutto, Fragola, Miele, Gnocchi, Patatine fritte, Panettone",
-        "Animali" to "Gatto, Cane, Elefante, Pinguino, Delfino, Serpente, Zanzara, Giraffa, Leone, Coniglio, Cavallo, Pipistrello, Polpo, Tartaruga, Squalo, Gallina, Scimmia, Farfalla, Riccio, Gufo, Lupo, Cammello, Pavone, Koala, Lumaca, Canguro, Maiale, Fenicottero, Topo, Ape",
-        "Luoghi" to "Spiaggia, Ospedale, Aeroporto, Palestra, Biblioteca, Supermercato, Discoteca, Chiesa, Museo, Cinema, Prigione, Castello, Stadio, Farmacia, Campeggio, Ristorante, Cimitero, Parrucchiere, Zoo, Autogrill, Stazione, Mercato, Teatro, Piscina, Faro, Fattoria, Casinò, Ascensore, Luna park, Terme",
-        "Mestieri" to "Pompiere, Dentista, Cuoco, Astronauta, Idraulico, Maestra, Giudice, Pilota, Barista, Fotografo, Contadino, Chirurgo, Postino, Meccanico, Attore, Veterinario, Architetto, Tassista, Bagnino, Giornalista, Sarto, Mago, Arbitro, Elettricista, Pescatore, Panettiere, Detective, Ballerina, Falegname, Notaio",
-        "In casa" to "Divano, Frigorifero, Lavatrice, Specchio, Forno, Aspirapolvere, Cuscino, Telecomando, Doccia, Scopa, Lampadina, Tappeto, Sveglia, Ombrello, Forbici, Moka, Spazzolino, Armadio, Candela, Chiavi, Ferro da stiro, Balcone, Citofono, Materasso, Padella, Tenda, Bilancia, Presa elettrica, Scolapasta, Cassetto",
-        "Sport e giochi" to "Calcio, Tennis, Nuoto, Sci, Pallavolo, Boxe, Scacchi, Ciclismo, Golf, Surf, Rugby, Scherma, Bowling, Arrampicata, Pattinaggio, Yoga, Maratona, Formula 1, Biliardo, Tiro con l’arco, Basket, Karate, Nascondino, Monopoly, Briscola, Equitazione, Ping pong, Freccette, Tombola, Paracadutismo",
-        "In viaggio" to "Valigia, Passaporto, Crociera, Tenda da campeggio, Treno, Cartolina, Zaino, Mongolfiera, Hotel, Autostrada, Bussola, Souvenir, Bicicletta, Traghetto, Selfie, Crema solare, Parigi, Venezia, New York, Egitto, Giappone, Vulcano, Deserto, Isola, Montagna, Metropolitana, Mappa, Camper, Benzina, Colosseo",
-        "Cinema e storie" to "Titanic, Harry Potter, Batman, Pinocchio, Cenerentola, Dracula, Superman, James Bond, King Kong, Shrek, Biancaneve, Zorro, Sherlock Holmes, Robin Hood, Star Wars, Il Padrino, Jurassic Park, Peter Pan, Frankenstein, Spider-Man, Il Re Leone, Matrix, Rocky, Topolino, Frozen, Indiana Jones, Fantozzi, Cappuccetto Rosso, La Sirenetta, Don Chisciotte",
-        "Feste e tradizioni" to "Natale, Matrimonio, Compleanno, Carnevale, Halloween, Capodanno, Befana, Pasqua, Ferragosto, San Valentino, Laurea, Presepe, Fuochi d’artificio, Palloncino, Torta nuziale, Babbo Natale, Uovo di Pasqua, Coriandoli, Brindisi, Regalo, Albero di Natale, Karaoke, Sagra, Testimone di nozze, Festival di Sanremo, Addio al celibato, Grigliata, Bomboniera, Zampogna, Calza",
-        "Natura e scienza" to "Luna, Arcobaleno, Terremoto, Fulmine, Sole, Cascata, Neve, Dinosauro, Girasole, Cactus, Fungo, Marea, Eclissi, Nuvola, Diamante, Robot, Microscopio, Calamita, Razzo, Scheletro, Cervello, Tornado, Ghiacciaio, Conchiglia, Bosco, Gravità, Fossile, Rosa, Ragnatela, Telescopio",
+    private val byCategory: Map<String, List<Pair<String, String>>> = linkedMapOf(
+        "Cibo" to listOf(
+            "Si mangia con le mani" to "Pizza, Arancino, Focaccia, Piadina, Patatine fritte",
+            "Non è nato in Italia" to "Sushi, Kebab, Hamburger, Popcorn",
+            "Vuole la forchetta" to "Lasagne, Carbonara, Spaghetti, Gnocchi, Frittata, Cotoletta, Bistecca, Insalata, Polpetta",
+            "Ci vuole pazienza" to "Polenta, Risotto, Minestrone",
+            "Piace ai bambini" to "Gelato, Nutella, Cioccolato, Caramella, Biscotti",
+            "Arriva alla fine" to "Tiramisù, Cannolo, Crostata, Torrone, Panettone",
+            "Sta al banco del supermercato" to "Prosciutto, Salame, Mortadella, Parmigiano, Mozzarella, Ricotta, Olive",
+            "Dipende dalla stagione" to "Anguria, Fragola, Limone, Banana, Castagna, Carciofo, Zucca, Tartufo",
+            "Ne basta poco" to "Aglio, Cipolla, Peperoncino, Aceto, Zucchero, Miele, Burro, Pesto",
+            "Ha un suo momento della giornata" to "Cornetto, Caffè, Yogurt, Spremuta, Birra, Vino",
+        ),
+        "Animali" to listOf(
+            "Vive vicino all’uomo" to "Gatto, Cane, Cavallo, Coniglio, Topo, Piccione, Pesce rosso",
+            "Fa pensare alla campagna" to "Gallina, Maiale, Mucca, Pecora, Capra, Asino, Oca",
+            "Si nasconde tra gli alberi" to "Riccio, Gufo, Lupo, Volpe, Orso, Cinghiale, Cervo, Scoiattolo",
+            "Si vede nei documentari" to "Elefante, Giraffa, Leone, Tigre, Zebra, Ippopotamo, Rinoceronte, Coccodrillo, Gorilla",
+            "Vive lontano da qui" to "Pinguino, Cammello, Koala, Canguro, Panda, Scimmia",
+            "Ama l’acqua" to "Delfino, Polpo, Squalo, Balena, Medusa, Granchio, Fenicottero, Rana",
+            "È piccolo" to "Zanzara, Ape, Mosca, Cicala, Formica, Ragno, Lumaca, Farfalla",
+            "Ama il caldo" to "Tartaruga, Serpente, Lucertola",
+            "Ha le ali" to "Pipistrello, Pavone, Pappagallo, Aquila",
+        ),
+        "Luoghi" to listOf(
+            "Si esce con un sacchetto" to "Supermercato, Farmacia, Mercato, Edicola, Libreria, Panificio, Macelleria, Fioraio, Centro commerciale",
+            "Spesso si aspetta il proprio turno" to "Ospedale, Parrucchiere, Banca, Ufficio postale, Municipio, Tribunale",
+            "Si paga per entrare" to "Museo, Cinema, Stadio, Zoo, Teatro, Luna park, Acquario",
+            "Ci si va quando si ha fame" to "Ristorante, Autogrill, Bar, Pizzeria, Gelateria",
+            "Meglio non fare rumore" to "Biblioteca, Chiesa, Cimitero, Convento",
+            "Ci si passa molto tempo" to "Scuola, Ufficio, Prigione, Caserma, Condominio",
+            "Ci si va nel tempo libero" to "Spiaggia, Palestra, Discoteca, Campeggio, Piscina, Casinò, Terme, Parco giochi, Giardino",
+            "C’entra uno spostamento" to "Aeroporto, Stazione, Ascensore, Porto, Ponte, Galleria, Parcheggio, Garage",
+            "Non ci si va tutti i giorni" to "Castello, Faro, Fattoria, Cantina, Soffitta, Grattacielo, Labirinto",
+        ),
+        "Mestieri" to listOf(
+            "Lo chiami quando hai un problema" to "Idraulico, Elettricista, Meccanico, Avvocato, Psicologo, Pompiere, Detective",
+            "Si prende cura di qualcuno" to "Dentista, Chirurgo, Veterinario, Infermiere, Farmacista, Bagnino",
+            "Si alza presto" to "Contadino, Pescatore, Panettiere, Postino, Muratore",
+            "È sempre in movimento" to "Astronauta, Pilota, Tassista, Camionista, Capotreno, Hostess, Marinaio",
+            "Ha un pubblico" to "Attore, Mago, Ballerina, Cantante, Pagliaccio, Calciatore, Arbitro",
+            "Ha a che fare con i clienti" to "Barista, Cuoco, Cameriere, Pizzaiolo, Macellaio, Cassiera, Commessa",
+            "Quello che dice conta" to "Maestra, Professore, Giudice, Notaio, Sindaco, Prete",
+            "È bravo con le mani" to "Sarto, Falegname, Imbianchino, Giardiniere, Estetista, Tatuatore",
+            "Osserva con attenzione" to "Fotografo, Giornalista, Spia, Scienziato, Architetto, Scrittore",
+            "Si riconosce da come è vestito" to "Poliziotto, Vigile urbano, Soldato",
+        ),
+        "In casa" to listOf(
+            "Serve per stare comodi" to "Divano, Cuscino, Materasso, Letto, Sedia, Coperta, Lenzuolo",
+            "Ha bisogno della corrente" to "Frigorifero, Lavatrice, Aspirapolvere, Lavastoviglie, Microonde, Tostapane, Frullatore, Ferro da stiro, Asciugacapelli, Lampadina, Citofono, Forno",
+            "Si usa quando si mangia" to "Forchetta, Cucchiaio, Coltello, Bicchiere, Piatto, Bottiglia, Cavatappi",
+            "C’entra l’acqua" to "Doccia, Vasca da bagno, Rubinetto, Moka, Scolapasta, Secchio, Spugna, Ombrello",
+            "Si usa tutti i giorni" to "Spazzolino, Sapone, Shampoo, Pettine, Asciugamano, Carta igienica, Chiavi, Specchio, Sveglia",
+            "Rende più bella una stanza" to "Tappeto, Tenda, Candela",
+            "Può essere pieno o vuoto" to "Armadio, Cassetto, Tavolo, Padella, Balcone",
+            "Si cerca solo quando serve" to "Telecomando, Forbici, Martello, Cacciavite, Scopa, Bilancia",
+            "Sta attaccato al muro" to "Presa elettrica, Termosifone, Quadro",
+        ),
+        "Sport e giochi" to listOf(
+            "Da soli non si può" to "Calcio, Pallavolo, Rugby, Basket, Pallanuoto, Baseball, Football americano, Hockey",
+            "Conta chi hai di fronte" to "Tennis, Boxe, Scherma, Karate, Ping pong, Padel, Judo, Sumo, Wrestling",
+            "Ci si bagna" to "Nuoto, Surf, Canottaggio, Vela, Tuffi",
+            "C’entra la velocità" to "Sci, Ciclismo, Pattinaggio, Formula 1, Equitazione, Snowboard, Slittino",
+            "Ci vuole precisione" to "Golf, Bowling, Biliardo, Tiro con l’arco, Freccette, Bocce",
+            "È una sfida con se stessi" to "Arrampicata, Yoga, Maratona, Salto in alto, Salto con l’asta, Ginnastica artistica, Sollevamento pesi, Paracadutismo",
+            "Non serve essere in forma" to "Scacchi, Monopoly, Briscola, Tombola, Poker, Burraco, Dama, Battaglia navale",
+            "Fa passare il tempo" to "Cruciverba, Sudoku, Puzzle, Cubo di Rubik, Flipper, Calcio balilla",
+            "Si fa da piccoli" to "Nascondino, Mosca cieca, Caccia al tesoro",
+        ),
+        "In viaggio" to listOf(
+            "Si usa anche tutti i giorni" to "Treno, Bicicletta, Metropolitana, Aereo, Automobile, Autobus, Taxi, Moto",
+            "Non capita spesso di salirci" to "Mongolfiera, Crociera, Traghetto, Camper, Elicottero, Sottomarino, Barca a vela, Funivia",
+            "Te lo porti dietro" to "Valigia, Passaporto, Zaino, Bussola, Mappa, Crema solare, Binocolo, Tenda da campeggio",
+            "È sempre pieno di gente" to "Parigi, Venezia, New York, Roma, Londra, Napoli, Las Vegas",
+            "Lo fotografano tutti" to "Colosseo, Torre di Pisa, Torre Eiffel, Statua della Libertà, Muraglia cinese",
+            "Un giorno solo non basta" to "Egitto, Giappone, Brasile, Australia, Cina, Sicilia",
+            "L’ha fatto la natura" to "Vulcano, Deserto, Isola, Montagna, Lago, Giungla",
+            "Fa perdere un po’ di tempo" to "Autostrada, Casello, Benzina, Dogana, Fuso orario",
+            "Resta come ricordo" to "Cartolina, Souvenir, Selfie, Safari",
+            "Meglio prenotare" to "Hotel, Ostello, Guida turistica",
+        ),
+        "Cinema e storie" to listOf(
+            "Si riconosce da come è vestito" to "Batman, Superman, Zorro, Spider-Man, Robin Hood, Iron Man, Wonder Woman, Joker",
+            "Può fare paura" to "Dracula, Frankenstein, Alien, Hulk, Terminator, Ghostbusters, Jurassic Park",
+            "Si racconta da generazioni" to "Pinocchio, Cenerentola, Biancaneve, Cappuccetto Rosso, La Bella Addormentata, I tre porcellini, Alice nel Paese delle Meraviglie, La Sirenetta, Peter Pan, Aladdin, La Bella e la Bestia",
+            "È disegnato" to "Shrek, Il Re Leone, Topolino, Frozen, Toy Story, Alla ricerca di Nemo, Dumbo, Bambi, I Simpson, Paperino",
+            "Non succede nel nostro mondo" to "Star Wars, Matrix, Avatar, Il Signore degli Anelli",
+            "C’è un viaggio avventuroso" to "Indiana Jones, Pirati dei Caraibi, Ulisse, Don Chisciotte, E.T., Ritorno al futuro",
+            "Fa pensare a Londra" to "James Bond, Sherlock Holmes, Mary Poppins, Harry Potter",
+            "Non finisce bene per tutti" to "Titanic, Romeo e Giulietta, King Kong, Il Gladiatore",
+            "Lo conoscono anche i nonni" to "Il Padrino, Rocky, Fantozzi, La vita è bella, Forrest Gump, Grease",
+        ),
+        "Feste e tradizioni" to listOf(
+            "Torna ogni anno" to "Natale, Carnevale, Halloween, Capodanno, Befana, Pasqua, Ferragosto, San Valentino, Festa della mamma, Primo maggio, Pesce d’aprile",
+            "Capita poche volte nella vita" to "Matrimonio, Laurea, Battesimo, Prima comunione, Addio al celibato, Viaggio di nozze, Testimone di nozze",
+            "Si mangia" to "Uovo di Pasqua, Torta nuziale, Colomba, Pandoro, Cotechino, Lenticchie, Chiacchiere, Zucchero filato",
+            "Fa pensare al freddo" to "Presepe, Babbo Natale, Albero di Natale, Calza, Zampogna, Vischio, Stella cometa, Renna, Slitta",
+            "È colorato" to "Fuochi d’artificio, Palloncino, Coriandoli, Maschera, Stelle filanti, Pignatta, Bouquet, Giostra",
+            "Si sente da lontano" to "Karaoke, Festival di Sanremo, Banda musicale, Tarantella",
+            "Riunisce tanta gente" to "Sagra, Grigliata, Processione, Palio di Siena",
+            "È per qualcuno in particolare" to "Compleanno, Regalo, Bomboniera, Anniversario, Abito da sposa, Candeline, Festa a sorpresa, Biglietto d’auguri, Brindisi",
+        ),
+        "Natura e scienza" to listOf(
+            "È sopra di noi" to "Luna, Arcobaleno, Sole, Eclissi, Nuvola, Stella cadente, Marte, Saturno, Via Lattea, Buco nero, Satellite",
+            "Cambia i programmi della giornata" to "Neve, Pioggia, Grandine, Vento, Nebbia, Fulmine",
+            "Può fare danni" to "Terremoto, Tornado, Valanga, Eruzione",
+            "Cresce piano piano" to "Girasole, Cactus, Rosa, Margherita, Quercia, Edera, Palma, Quadrifoglio, Bosco",
+            "Ce l’hai anche tu" to "Scheletro, Cervello, Cuore, Sangue, DNA, Polmoni",
+            "L’ha inventato qualcuno" to "Robot, Microscopio, Razzo, Telescopio, Vaccino, Termometro, Laser, Provetta",
+            "Se ne parla a scuola" to "Dinosauro, Fossile, Calamita, Gravità, Elettricità, Marea",
+            "Si può incontrare camminando" to "Fungo, Conchiglia, Cascata, Ghiacciaio, Ragnatela, Nido, Alveare",
+            "Vale molto" to "Diamante, Oro, Petrolio",
+        ),
+        "Abiti e accessori" to listOf(
+            "Serve quando fa freddo" to "Cappello, Sciarpa, Guanti, Cappotto, Maglione, Piumino, Stivali, Passamontagna",
+            "Serve quando fa caldo" to "Costume da bagno, Bikini, Infradito, Sandali, Occhiali da sole, Pareo, Pantaloncini",
+            "È comodo" to "Tuta, Pigiama, Vestaglia, Pantofole, Felpa, Accappatoio, Scarpe da ginnastica",
+            "Ce l’hanno in tanti" to "Jeans, Camicia, Maglietta, Calzini, Mutande, Reggiseno, Canottiera, Giacca",
+            "Si mette per fare bella figura" to "Abito da sera, Cravatta, Papillon, Smoking, Gilet, Tacchi a spillo, Mocassini, Gonna",
+            "È piccolo ma si nota" to "Anello, Collana, Orecchini, Bracciale, Spilla, Orologio",
+            "Se si rompe è un guaio" to "Cerniera, Bottone, Lacci, Cintura, Bretelle, Occhiali",
+            "Nasconde qualcosa" to "Borsa, Portafoglio, Tasca, Cappuccio, Parrucca",
+            "Viene da lontano" to "Kimono, Kilt, Poncho, Turbante, Toga",
+        ),
+        "Musica e spettacolo" to listOf(
+            "Ci vogliono le mani" to "Chitarra, Pianoforte, Violino, Batteria, Fisarmonica, Arpa, Tamburo, Maracas, Nacchere, Triangolo, Contrabbasso",
+            "Ci vuole fiato" to "Tromba, Flauto, Sassofono, Armonica, Coro",
+            "Si va a vedere" to "Concerto, Opera lirica, Musical, Circo, Balletto, Cabaret, Festival",
+            "Ha un pubblico" to "Orchestra, Direttore d’orchestra, DJ, Presentatore, Comico, Ventriloquo, Acrobata",
+            "C’entrano le orecchie" to "Microfono, Cuffie, Disco in vinile, Radio, Altoparlante",
+            "Serve prima di cominciare" to "Sipario, Palcoscenico, Riflettore, Spartito, Biglietto, Copione, Camerino, Telecamera",
+            "Fa piacere riceverlo" to "Applauso, Autografo, Oscar",
+            "Ha un suo ritmo" to "Rock, Rap, Tango, Valzer, Jazz, Ninna nanna, Inno nazionale",
+            "Lo segui stando a casa" to "Quiz televisivo, Telegiornale, Telenovela, Reality show, Pubblicità, Documentario, Serie TV",
+        ),
     )
 
     val categories: List<String> = byCategory.keys.toList()
 
-    val all: List<Word> = byCategory.flatMap { (category, words) -> words.split(", ").map { Word(it, category) } }
+    val all: List<Word> = byCategory.flatMap { (category, clues) ->
+        clues.flatMap { (clue, words) -> words.split(", ").map { Word(it, category, clue) } }
+    }
 }
