@@ -12,7 +12,7 @@ Il Sensitivo guarda il bersaglio e dà un indizio tra due estremi, per esempio *
 
 ## Impostore
 
-Da 3 a 12 giocatori. Tutti leggono la stessa parola segreta, tranne l’impostore. A turno si dice una sola parola, poi si discute e si vota. L’impostore scoperto può ancora indovinare la parola e rubare un punto. Come aiuto può leggere la categoria della parola, un indizio generico che va bene per tante parole, oppure niente: si sceglie prima di dare le carte. Ci sono 720 parole in 12 categorie e fino a 3 impostori per partita.
+Da 3 a 12 giocatori. Tutti leggono la stessa parola segreta, tranne l’impostore. A turno si dice una sola parola, poi si discute e si vota. L’impostore scoperto può ancora indovinare la parola e rubare un punto. Come aiuto può leggere la categoria della parola, una parola simile ma diversa (*bottiglia* se quella segreta è *bicchiere*), oppure niente: si sceglie prima di dare le carte. Ci sono 720 parole in 12 categorie e fino a 3 impostori per partita.
 
 ## Topperia
 

@@ -277,7 +277,7 @@ private fun SetupPage(vm: ImpostoreViewModel) {
             Text(
                 when (setup.hint) {
                     Hint.CATEGORY -> "Gli mostra la categoria della parola, per esempio “Animali”"
-                    Hint.CLUE -> "Gli mostra un indizio che va bene per tante parole, per esempio “È piccolo”"
+                    Hint.CLUE -> "Gli mostra una parola simile: se quella segreta è “Bicchiere”, legge “Bottiglia”"
                     Hint.NONE -> "Dovrà arrangiarsi ascoltando gli altri"
                 },
                 color = Ivory.copy(alpha = 0.75f), fontSize = 14.sp, lineHeight = 18.sp, minLines = 2,
@@ -397,7 +397,7 @@ private fun CardsPage(r: Round, vm: ImpostoreViewModel) {
                     // the others read what the impostor knows, too
                     note = when (vm.setup.hint) {
                         Hint.CATEGORY -> r.word.category
-                        Hint.CLUE -> "Indizio: ${r.word.clue}"
+                        Hint.CLUE -> "Parola simile: ${r.word.similar}"
                         Hint.NONE -> if (impostor) "Nessun aiuto" else r.word.category
                     },
                     onSeen = { if (turn == r.turn) seen = true },

@@ -65,9 +65,9 @@ class RulesTest {
     }
 
     @Test
-    fun cluesNeverGiveTheWordAway() {
-        val byClue = Words.all.groupBy { it.category to it.clue }
-        assertTrue(byClue.values.all { it.size >= 3 })
-        assertTrue(Words.all.none { it.clue.contains(it.text, ignoreCase = true) })
+    fun similarWordsNeverGiveTheSecretOneAway() {
+        assertEquals("Bottiglia", Words.all.single { it.text == "Bicchiere" }.similar)
+        assertTrue(Words.all.none { it.similar.isBlank() || it.similar != it.similar.trim() })
+        assertTrue(Words.all.none { it.similar.contains(it.text, ignoreCase = true) || it.text.contains(it.similar, ignoreCase = true) })
     }
 }
