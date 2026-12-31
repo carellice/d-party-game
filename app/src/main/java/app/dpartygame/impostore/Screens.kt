@@ -394,11 +394,11 @@ private fun CardsPage(r: Round, vm: ImpostoreViewModel) {
                 SecretCard(
                     intro = if (impostor) "Tu sei" else "La parola è",
                     word = if (impostor) "L’impostore" else r.word.text,
-                    // the others read what the impostor knows, too
-                    note = when (vm.setup.hint) {
-                        Hint.CATEGORY -> r.word.category
-                        Hint.CLUE -> "Parola simile: ${r.word.similar}"
-                        Hint.NONE -> if (impostor) "Nessun aiuto" else r.word.category
+                    // the others always read the category: only the impostor sees the similar word
+                    note = when {
+                        !impostor || vm.setup.hint == Hint.CATEGORY -> r.word.category
+                        vm.setup.hint == Hint.CLUE -> "Parola simile: ${r.word.similar}"
+                        else -> "Nessun aiuto"
                     },
                     onSeen = { if (turn == r.turn) seen = true },
                 )
