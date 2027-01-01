@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.dpartygame.impostore.ImpostoreActivity
 import app.dpartygame.nomicose.NomiCoseActivity
+import app.dpartygame.unosucento.UnoSuCentoActivity
 import com.flaviocecca.ondalunga.LocalSfx
 import com.flaviocecca.ondalunga.SettingsStore
 import com.flaviocecca.ondalunga.Sfx
@@ -71,6 +72,8 @@ private enum class Game(
         Color(0xFF5A2BB8), Ivory, DrawScope::podiumCover),
     NAMES("Nomi, Cose…", "Animali e Città", "1–12", NomiCoseActivity::class.java,
         Color(0xFFFFC53D), Color(0xFF4A2500), DrawScope::notepad),
+    HUNDRED("Uno su cento", "Ragiona fino all’1%", "1–12", UnoSuCentoActivity::class.java,
+        Color(0xFF2A2F4A), Color(0xFFFFE3A0), DrawScope::onePercent),
     COUPLE("FunCouple", "Solo per voi due", "2", com.funcouple.app.MainActivity::class.java,
         Color(0xFFFFDCCB), Color(0xFF6B1030), DrawScope::heartsCover),
 }

@@ -19,6 +19,7 @@
         <activity android:name="it.topperia.game.MainActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:exported="false" android:theme="@style/Theme.Topperia"/>
         <activity android:name=".impostore.ImpostoreActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:exported="false"/>
         <activity android:name=".nomicose.NomiCoseActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:exported="false"/>
+        <activity android:name=".unosucento.UnoSuCentoActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:exported="false"/>
         <provider android:name="it.topperia.game.update.UpdateApkProvider" android:authorities="${applicationId}.updates" android:exported="false" android:grantUriPermissions="true"/>
         <activity
             android:name=".MainActivity"

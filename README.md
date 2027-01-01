@@ -2,7 +2,7 @@
 
 # D Party Game
 
-Cinque giochi in italiano per Android, su un solo telefono o, per Nomi, Cose, Animali e Città, su uno a testa. Scegli una scatola oppure tocca **Scegli per noi** e lascia decidere al dado (FunCouple, che è solo per due, resta fuori dal sorteggio).
+Sei giochi in italiano per Android, su un solo telefono o, per Nomi, Cose, Animali e Città e Uno su cento, su uno a testa. Scegli una scatola oppure tocca **Scegli per noi** e lascia decidere al dado (FunCouple, che è solo per due, resta fuori dal sorteggio).
 
 [Scarica l’APK per Android 8 o successivo](https://github.com/carellice/d-party-game/releases/latest)
 
@@ -27,13 +27,22 @@ Le colonne si cambiano: da 1 a 12, prese tra 44 già pronte (cognomi, nazioni, m
 - **Da solo**, contro il telefono. Il giudice delle parole sei tu.
 - **Più telefoni**, da 2 a 12, sulla stessa rete Wi-Fi e con l’app installata. Uno tocca **Crea una stanza**, gli altri la vedono nell’elenco e la toccano. Se il router la nasconde, basta scrivere l’indirizzo che compare nella stanza. Chi perde la connessione rientra da solo al suo posto.
 
+## Uno su cento
+
+Ispirato al quiz televisivo Il Club dell’1%. Quindici domande di logica e di intuito, da quella che risolvono in 90 su 100 a quella che risolve uno solo: non serve sapere niente, basta guardare bene. Ci sono 30 secondi per domanda, e chi sbaglia o non risponde è fuori e lascia 1.000 € (finti) nel montepremi. Una volta sola si può giocare il **jolly**: salta la domanda e costa 500 € al montepremi. Se all’ultima domanda arrivano in due o più, scelgono: in squadra basta che uno la sappia e si divide, da soli prende tutto chi risponde giusto.
+
+Ci sono 144 domande, almeno 8 per livello, e una già vista torna solo quando sono finite le altre del suo livello. Le percentuali sono una nostra stima della difficoltà, non un sondaggio.
+
+- **Da solo**, contro 100 concorrenti simulati, che escono secondo le percentuali.
+- **Più telefoni**, da 2 a 12, come in Nomi, Cose, Animali e Città: si risponde tutti insieme alla stessa domanda, e vince l’ultimo che resta o chi risolve quella dell’1%. In fondo c’è la classifica, con la domanda a cui è arrivato ciascuno.
+
 ## FunCouple
 
 Il gioco per la coppia, con la sua grafica e le sue impostazioni. Per ora si apre solo con un PIN, anche dal widget.
 
 ## Dati e aggiornamenti
 
-Le partite funzionano offline. In quelle con più telefoni nomi e parole passano solo sulla rete locale, senza server esterni. Le preferenze e i progressi restano sul dispositivo. D Party Game si installa separatamente dalle app originali e non importa i salvataggi precedenti. I dati di FunCouple restano esclusi dai backup di Android. Il riconoscimento vocale facoltativo di Topperia usa il servizio configurato sul dispositivo. Gli aggiornamenti provengono dalle release GitHub di questo progetto.
+Le partite funzionano offline. In quelle con più telefoni nomi, parole e risposte passano solo sulla rete locale, senza server esterni. Le preferenze e i progressi restano sul dispositivo. D Party Game si installa separatamente dalle app originali e non importa i salvataggi precedenti. I dati di FunCouple restano esclusi dai backup di Android. Il riconoscimento vocale facoltativo di Topperia usa il servizio configurato sul dispositivo. Gli aggiornamenti provengono dalle release GitHub di questo progetto.
 
 ## Sviluppo
 

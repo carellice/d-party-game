@@ -387,6 +387,7 @@ fun GameTextField(
     showLabel: Boolean = true,
     floor: Color = WellFloor,
     pin: Boolean = false,
+    number: Boolean = false,
     /** Dots instead of the text, and no suggestions from the keyboard that would give it away. */
     hidden: Boolean = false,
     /** The keyboard goes on to the next field instead of closing. */
@@ -410,7 +411,7 @@ fun GameTextField(
             interactionSource = interaction,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
-                keyboardType = if (pin) KeyboardType.NumberPassword else if (hidden) KeyboardType.Password else KeyboardType.Text,
+                keyboardType = if (pin) KeyboardType.NumberPassword else if (number) KeyboardType.Number else if (hidden) KeyboardType.Password else KeyboardType.Text,
                 imeAction = if (next) ImeAction.Next else ImeAction.Done,
             ),
             visualTransformation = if (pin || hidden) PasswordVisualTransformation() else VisualTransformation.None,

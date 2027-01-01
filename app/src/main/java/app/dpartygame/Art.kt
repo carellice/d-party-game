@@ -5,10 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -232,6 +234,46 @@ internal fun DrawScope.notepad(t: Float) {
             drawRect(Color(0xFFC9CED6), Offset(-4.5f, -42f), Size(9f, 4f))
             drawRoundRect(Color(0xFFFF9EB8), Offset(-4.5f, -48f), Size(9f, 7f), CornerRadius(3f))
         }
+    }
+}
+
+private val Figure1 = Path().apply {
+    moveTo(-4f, -22f)
+    lineTo(7f, -22f)
+    lineTo(7f, 22f)
+    lineTo(-4f, 22f)
+    lineTo(-4f, -9f)
+    lineTo(-12f, -5f)
+    lineTo(-12f, -15f)
+    close()
+}
+
+private val PercentSign = Path().apply {
+    for (y in listOf(-12f, 12f)) {
+        addOval(Rect(Offset(y * 1.08f, y), 9.5f))
+        // the hole
+        addOval(Rect(Offset(y * 1.08f, y), 4f))
+    }
+    fillType = PathFillType.EvenOdd
+}
+
+private val PercentBar = Path().apply {
+    moveTo(9f, -22f)
+    lineTo(16f, -22f)
+    lineTo(-9f, 22f)
+    lineTo(-16f, 22f)
+    close()
+}
+
+/** A hundred seats in the dark, and the one that stays lit. */
+internal fun DrawScope.onePercent(t: Float) {
+    val gold = Color(0xFFFFC94D)
+    for (i in 0 until 100) drawCircle(Color.White.copy(alpha = 0.16f), 2.1f, Offset(5f + i % 10 * 10f, 3f + i / 10 * 7.8f))
+    drawCircle(Brush.radialGradient(listOf(gold.copy(alpha = 0.42f + t * 0.1f), Color.Transparent), Offset(50f, 38f), 50f), 50f, Offset(50f, 38f))
+    translate(27f, 37f + t) { cutout(Figure1, gold, 5f, -22f, 22f) }
+    translate(66f, 37f - t) {
+        cutout(PercentBar, gold, 5f, -22f, 22f)
+        cutout(PercentSign, gold, 5f, -22f, 22f)
     }
 }
 

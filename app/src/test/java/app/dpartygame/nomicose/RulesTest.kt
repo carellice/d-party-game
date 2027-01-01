@@ -1,5 +1,7 @@
 package app.dpartygame.nomicose
 
+import app.dpartygame.lan.Link
+import app.dpartygame.plain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -164,7 +166,7 @@ class RulesTest {
     fun thePhoneKnowsWordsForEveryLetter() {
         assertEquals(19, Words.letters.size)
         for ((column, words) in Words.byColumn) {
-            assertEquals(column, words.size, words.map(Rules::plain).toSet().size)
+            assertEquals(column, words.size, words.map(::plain).toSet().size)
             for (word in words) assertTrue("$column: $word", word.length <= Rules.WORD_LENGTH && Words.letters.any { Rules.fits(word, it) })
             val known = Words.letters.map { Words.of(column, it).size }
             if (column in Words.classic) assertTrue("$column $known", known.all { it >= 4 }) else assertTrue("$column $known", known.count { it > 0 } >= 15)

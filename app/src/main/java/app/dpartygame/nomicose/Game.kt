@@ -1,8 +1,9 @@
 package app.dpartygame.nomicose
 
+import app.dpartygame.clean
+import app.dpartygame.plain
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.Normalizer
 import kotlin.random.Random
 
 enum class Phase { ROOM, WRITE, REVIEW, END }
@@ -44,8 +45,6 @@ data class Match(
 }
 
 object Rules {
-    const val MAX_PLAYERS = 12
-    const val NAME_LENGTH = 16
     const val WORD_LENGTH = 30
     const val MAX_COLUMNS = 12
     const val COLUMN_LENGTH = 24
@@ -61,13 +60,7 @@ object Rules {
     /** How often the phone finds a word when it plays against you. */
     private const val CPU_SKILL = 0.8
 
-    /** Lower case, without accents, spaces and punctuation: "Forlì" and "forli" are the same word. */
-    fun plain(word: String): String =
-        Normalizer.normalize(word, Normalizer.Form.NFD).filter(Char::isLetterOrDigit).lowercase()
-
     fun fits(word: String, letter: Char): Boolean = plain(word).let { it.length > 1 && it[0] == letter.lowercaseChar() }
-
-    fun clean(text: String, length: Int): String = text.replace(Regex("\\s+"), " ").take(length)
 
     /** [columns] and one more, with the ready-made ones first; the same ones if it is already there or there is no room. */
     fun addColumn(columns: List<String>, title: String): List<String> {

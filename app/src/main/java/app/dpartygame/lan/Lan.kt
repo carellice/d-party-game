@@ -1,4 +1,4 @@
-package app.dpartygame.nomicose
+package app.dpartygame.lan
 
 import android.content.Context
 import android.net.nsd.NsdManager
@@ -22,9 +22,6 @@ import java.io.Reader
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.Socket
-
-/** Fixed, so that a room can also be reached by typing only its address. */
-internal const val PORT = 47811
 
 private const val BEAT_MS = 4_000L
 private const val SILENCE_MS = 15_000
@@ -107,8 +104,8 @@ internal fun lanAddress(): String? = runCatching {
         .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
 }.getOrNull()
 
-/** Rooms announced on the local network (mDNS). Where the router blocks it, the address still works. */
-internal class Rooms(context: Context) {
+/** The rooms of one game, recognised by its [type], announced on the local network (mDNS). Where the router blocks it, the address still works. */
+internal class Rooms(context: Context, private val type: String, private val port: Int) {
     private val nsd = context.getSystemService(NsdManager::class.java)
     private val main = Handler(Looper.getMainLooper())
     private var announcement: NsdManager.RegistrationListener? = null
@@ -118,7 +115,7 @@ internal class Rooms(context: Context) {
         private set
 
     fun announce(name: String) {
-        val room = NsdServiceInfo().apply { serviceName = name; serviceType = TYPE; port = PORT }
+        val room = NsdServiceInfo().apply { serviceName = name; serviceType = type; port = this@Rooms.port }
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {}
             override fun onRegistrationFailed(info: NsdServiceInfo, error: Int) {}
@@ -143,7 +140,7 @@ internal class Rooms(context: Context) {
             override fun onStartDiscoveryFailed(type: String, error: Int) {}
             override fun onStopDiscoveryFailed(type: String, error: Int) {}
         }
-        if (runCatching { nsd.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, listener) }.isSuccess) search = listener
+        if (runCatching { nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener) }.isSuccess) search = listener
     }
 
     fun stopSearch() {
@@ -167,9 +164,5 @@ internal class Rooms(context: Context) {
             override fun onResolveFailed(info: NsdServiceInfo, error: Int) { main.post { onResult(null) } }
         }
         runCatching { nsd.resolveService(room, listener) }.onFailure { onResult(null) }
-    }
-
-    private companion object {
-        const val TYPE = "_dpartygame._tcp"
     }
 }

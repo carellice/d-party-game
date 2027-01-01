@@ -66,7 +66,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.dpartygame.Art
 import app.dpartygame.Ink
@@ -76,6 +75,15 @@ import app.dpartygame.impostore.Body
 import app.dpartygame.impostore.Headline
 import app.dpartygame.impostore.Page
 import app.dpartygame.impostore.Pawn
+import app.dpartygame.lan.Explain
+import app.dpartygame.lan.LeaveDialog
+import app.dpartygame.lan.MAX_PLAYERS
+import app.dpartygame.lan.MainButton
+import app.dpartygame.lan.RoomFinder
+import app.dpartygame.lan.RoomPage
+import app.dpartygame.lan.TableColors
+import app.dpartygame.lan.TableNotices
+import app.dpartygame.lan.now
 import app.dpartygame.notepad
 import com.flaviocecca.ondalunga.LocalSfx
 import com.flaviocecca.ondalunga.SettingsStore
@@ -101,6 +109,7 @@ private val SeaKey = Color(0xFF2A7E99)
 private val SeaDark = Color(0xFF06303F)
 private val Quiet = Color(0xFF2B5666)
 private val Chalk = Color(0xFFFFD65C)
+private val Colors = TableColors(Sea, SeaKey, SeaDark, Quiet, Chalk)
 private val TitleInk = LogoInk(listOf(Color.White, Ivory, Chalk), Color(0xFF7A3E0A))
 
 /** Squared exercise-book paper, in the blue of its cover. */
@@ -136,22 +145,13 @@ fun NomiCoseApp(vm: NomiCoseViewModel = viewModel()) {
             ) { match ->
                 if (match == null) SetupPage(vm) else MatchPage(match, vm)
             }
-            vm.notice?.let { text ->
-                GameDialog("Un attimo", { vm.notice = null }, { ChunkyButton("Ho capito", { vm.notice = null }, color = Chalk) }, Sea) { Explain(text) }
-            }
-            if (vm.lost) GameDialog(
-                "Connessione persa", {}, { ChunkyButton("Esci dalla stanza", vm::quit, color = Vermilion, contentColor = Ivory) }, Sea,
-            ) { Explain("La stanza non risponde. Provo a rientrare da solo: il tuo posto e i tuoi punti restano lì.") }
+            TableNotices(vm, Colors)
         }
     }
 }
 
 @Composable
-private fun Explain(text: String) = Text(text, color = Ivory.copy(alpha = 0.9f), fontSize = 15.sp, lineHeight = 21.sp)
-
-@Composable
-private fun MainButton(text: String, enabled: Boolean = true, onClick: () -> Unit) =
-    ChunkyButton(text, onClick, color = Chalk, contentColor = Ink, enabled = enabled, disabledColor = Quiet)
+private fun MainButton(text: String, enabled: Boolean = true, onClick: () -> Unit) = MainButton(text, Colors, enabled, onClick)
 
 /** The letter in play on a wooden tile. */
 @Composable
@@ -171,7 +171,6 @@ private fun SetupPage(vm: NomiCoseViewModel) {
     val activity = LocalActivity.current
     val focus = LocalFocusManager.current
     var rules by rememberSaveable { mutableStateOf(false) }
-    var address by rememberSaveable { mutableStateOf("") }
     if (rules) RulesDialog { rules = false }
     val ready = vm.name.isNotBlank() && !vm.joining
 
@@ -200,34 +199,7 @@ private fun SetupPage(vm: NomiCoseViewModel) {
             Options(vm)
             Body("Contro il telefono: trova più parole di lui.")
         } else {
-            NearbyRooms(vm, ready)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Label("Non la vedi? Scrivi il suo indirizzo", Modifier.padding(start = 6.dp), Chalk)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GameTextField(
-                        address, { address = it.trim().take(40) }, "", accent = Chalk, placeholder = "192.168.1.20", showLabel = false,
-                        floor = SeaDark, modifier = Modifier.weight(1f).semantics { contentDescription = "Indirizzo della stanza" },
-                    )
-                    ChunkyButton("Entra", { focus.clearFocus(); vm.enter(address) }, Modifier.weight(0.5f), SeaKey, ready && address.isNotEmpty(), Ivory, fontSize = 16.sp, disabledColor = Quiet)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NearbyRooms(vm: NomiCoseViewModel, ready: Boolean) {
-    LifecycleResumeEffect(Unit) {
-        vm.rooms.startSearch()
-        onPauseOrDispose { vm.rooms.stopSearch() }
-    }
-    Panel {
-        Label("Stanze vicine", color = Chalk)
-        val rooms = vm.rooms.found
-        when {
-            vm.joining -> Body("Entro nella stanza…", minLines = 2)
-            rooms.isEmpty() -> Body("Ne cerco una. Serve la stessa rete Wi-Fi, e qualcuno che tocchi “Crea una stanza”.", minLines = 2)
-            else -> for (room in rooms) ChunkyButton(room.serviceName, { vm.enter(room) }, color = SeaKey, contentColor = Ivory, enabled = ready, disabledColor = Quiet, fontSize = 16.sp)
+            RoomFinder(vm, Colors)
         }
     }
 }
@@ -315,7 +287,7 @@ private fun RulesDialog(onClose: () -> Unit) = GameDialog(
         "Non vale!" to "Una parola non convince? Tocca ✕. Se più di metà degli altri è d’accordo, non vale. Da solo fai tu da giudice.",
         "Errori di battitura" to "A fine turno chiunque può toccare una parola e correggerla: i punti si ricalcolano. Chi non ha scritto niente non può aggiungere parole.",
         "Giù il telefono" to "Se giocate “A tempo” e hai finito, tocca 🙈 in alto: le tue parole diventano puntini e nessuno le copia.",
-        "Più telefoni" to "Uno crea la stanza, gli altri la toccano nell’elenco: da 2 a ${Rules.MAX_PLAYERS}, sulla stessa rete Wi-Fi e con l’app installata.",
+        "Più telefoni" to "Uno crea la stanza, gli altri la toccano nell’elenco: da 2 a $MAX_PLAYERS, sulla stessa rete Wi-Fi e con l’app installata.",
     )) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = Chalk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
@@ -335,54 +307,17 @@ private fun MatchPage(m: Match, vm: NomiCoseViewModel) {
     // thinking without touching the screen must not turn it off and drop the connection
     DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     BackHandler { if (m.phase == Phase.END && m.solo) vm.quit() else leaving = true }
-    if (leaving) GameDialog(
-        title = if (m.phase == Phase.ROOM) "Uscire dalla stanza?" else "Lasciare la partita?",
-        onDismiss = { leaving = false },
-        actions = {
-            ChunkyButton("Resta", { leaving = false }, Modifier.weight(1f), color = SeaKey, contentColor = Ivory, fontSize = 16.sp)
-            ChunkyButton("Esci", vm::quit, Modifier.weight(1f), color = Vermilion, contentColor = Ivory, fontSize = 16.sp)
-        },
-        color = Sea,
-    ) {
-        Explain(if (m.solo) "I punti andranno persi." else if (vm.leads) "La stanza è tua: si chiude per tutti." else "Gli altri continueranno senza di te.")
-    }
+    if (leaving) LeaveDialog(vm, Colors, m.phase == Phase.ROOM, m.solo, "I punti andranno persi.") { leaving = false }
     when (m.phase) {
-        Phase.ROOM -> RoomPage(m, vm) { leaving = true }
+        Phase.ROOM -> RoomPage(vm, Colors, m.players.map { it.name }, { vm.start() }, { leaving = true }) {
+            if (vm.leads) Options(vm) else {
+                Columns(m.columns)
+                Body("${m.rounds} lettere, ${m.seconds} secondi per lettera. ${m.ending.explained}")
+            }
+        }
         Phase.WRITE -> WritePage(m, vm)
         Phase.REVIEW -> ReviewPage(m, vm)
         Phase.END -> EndPage(m, vm) { if (m.solo) vm.quit() else leaving = true }
-    }
-}
-
-@Composable
-private fun RoomPage(m: Match, vm: NomiCoseViewModel, leave: () -> Unit) {
-    val host = m.players[0].name
-    Page(footer = {
-        if (vm.leads) MainButton(if (m.players.size > 1) "Inizia" else "Aspetta almeno un altro", m.players.size > 1) { vm.start() }
-        else Body("Si parte quando $host tocca Inizia.")
-        GhostButton(if (vm.leads) "Chiudi la stanza" else "Esci dalla stanza", leave, color = SeaKey)
-    }) {
-        Headline("Stanza di $host")
-        vm.address?.let { address ->
-            Panel {
-                Body("Gli altri scelgono “Più telefoni” e toccano questa stanza. Se non la vedono, scrivono")
-                Text(address, color = Chalk, fontSize = 26.sp, fontWeight = FontWeight.Black)
-            }
-        }
-        Panel {
-            Label("Giocatori · ${m.players.size}", color = Chalk)
-            m.players.forEachIndexed { i, p ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Pawn(i, 34.dp)
-                    Text(p.name, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (i == vm.me) Label("Tu", color = Chalk)
-                }
-            }
-        }
-        if (vm.leads) Options(vm) else {
-            Columns(m.columns)
-            Body("${m.rounds} lettere, ${m.seconds} secondi per lettera. ${m.ending.explained}")
-        }
     }
 }
 
