@@ -161,7 +161,7 @@ fun ImpostoreApp(vm: ImpostoreViewModel = viewModel()) {
 
 /** Scrolling content with the main action always in reach below it. */
 @Composable
-private fun Page(footer: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun Page(footer: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -188,15 +188,15 @@ private fun MainButton(text: String, enabled: Boolean = true, onClick: () -> Uni
     ChunkyButton(text, onClick, color = Vermilion, contentColor = Ivory, enabled = enabled, disabledColor = Quiet)
 
 @Composable
-private fun Headline(text: String) =
+internal fun Headline(text: String) =
     Text(text, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
 
 @Composable
-private fun Body(text: String, minLines: Int = 1) =
+internal fun Body(text: String, minLines: Int = 1) =
     Text(text, color = Ivory.copy(alpha = 0.85f), fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center, minLines = minLines)
 
 @Composable
-private fun Pawn(player: Int, height: Dp, masked: Boolean = false) =
+internal fun Pawn(player: Int, height: Dp, masked: Boolean = false) =
     Art(Modifier.size(height * 0.9f, height), 100f, 113f) { pawn(PawnColors[player % PawnColors.size], masked) }
 
 /** Eyes that wander from side to side, resting at each end. */

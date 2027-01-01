@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.dpartygame.impostore.ImpostoreActivity
+import app.dpartygame.nomicose.NomiCoseActivity
 import com.flaviocecca.ondalunga.LocalSfx
 import com.flaviocecca.ondalunga.SettingsStore
 import com.flaviocecca.ondalunga.Sfx
@@ -68,6 +69,8 @@ private enum class Game(
         Color(0xFF146350), Ivory, DrawScope::impostorCover),
     TOP("Topperia", "Indovina la top 10", "1–2", it.topperia.game.MainActivity::class.java,
         Color(0xFF5A2BB8), Ivory, DrawScope::podiumCover),
+    NAMES("Nomi, Cose…", "Animali e Città", "1–12", NomiCoseActivity::class.java,
+        Color(0xFFFFC53D), Color(0xFF4A2500), DrawScope::notepad),
     COUPLE("FunCouple", "Solo per voi due", "2", com.funcouple.app.MainActivity::class.java,
         Color(0xFFFFDCCB), Color(0xFF6B1030), DrawScope::heartsCover),
 }
@@ -153,8 +156,8 @@ private fun Lobby(open: (Game) -> Unit) {
     ) {
         Canvas(Modifier.fillMaxSize()) { sunburst(Offset(size.width / 2, size.height * 0.15f), rays.value) }
         BoxWithConstraints(Modifier.safeDrawingPadding().widthIn(max = 540.dp)) {
-            // title, die and gaps keep their size; the two shelves share the rest
-            val shelf = ((maxHeight - 304.dp) / 2).coerceIn(188.dp, 290.dp)
+            // title, die and gaps keep their size; the three shelves share the rest
+            val shelf = ((maxHeight - 320.dp) / 3).coerceIn(164.dp, 290.dp)
             Column(
                 Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp),

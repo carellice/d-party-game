@@ -1,0 +1,150 @@
+package app.dpartygame.nomicose
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import kotlin.random.Random
+
+class RulesTest {
+    private val none = listOf("", "", "", "")
+
+    /** A table writing with the letter C. */
+    private fun table(vararg words: List<String>, phase: Phase = Phase.REVIEW) =
+        Match(words.mapIndexed { i, w -> Player("P$i", "id$i", words = w) }, rounds = 2, phase = phase, letters = "C", endsAt = 50_000)
+
+    @Test
+    fun pointsDependOnWhatTheOthersWrote() {
+        val m = table(
+            listOf("Carlo", "Chiave", "Cane", ""),
+            listOf("carlo ", "Cuscino", "", ""),
+            listOf("Càrlo", "Borsa", "", ""),
+        )
+        assertEquals(listOf(listOf(5, 10, 20, 0), listOf(5, 10, 0, 0), listOf(5, 0, 0, 0)), Rules.points(m))
+    }
+
+    @Test
+    fun wordsMustStartWithTheLetter() {
+        assertTrue(Rules.fits("  è un'isola", 'E'))
+        assertTrue(Rules.fits("L'Aquila", 'L'))
+        assertFalse(Rules.fits("C", 'C'))
+        assertFalse(Rules.fits("", 'C'))
+        assertFalse(Rules.fits("Asino", 'C'))
+    }
+
+    @Test
+    fun moreThanHalfOfTheOthersRejectAWord() {
+        val full = listOf("Carlo", "Chiave", "Cane", "Como")
+        var m = table(full, none, none, none)
+        m = Rules.play(m, 0, Rules.voteMove(m, 0, 0))
+        assertEquals("nobody votes on their own words", 0, Rules.votesAgainst(m, 0, 0))
+        m = Rules.play(m, 1, Rules.voteMove(m, 0, 0))
+        assertTrue(Rules.isValid(m, 0, 0))
+        m = Rules.play(m, 2, Rules.voteMove(m, 0, 0))
+        assertFalse(Rules.isValid(m, 0, 0))
+        m = Rules.play(m, 2, Rules.voteMove(m, 0, 0))
+        assertTrue("a second tap takes the vote back", Rules.isValid(m, 0, 0))
+        assertEquals(1, Rules.votesNeeded(table(full, none), 0))
+        assertEquals(2, Rules.votesNeeded(table(full, none, none), 0))
+    }
+
+    @Test
+    fun aloneYouJudgeEveryWord() {
+        val m = Match(listOf(Player("Tu", words = listOf("Cxx", "", "", "")), Player("Telefono", cpu = true, words = listOf("Carlo", "", "", ""))), phase = Phase.REVIEW, letters = "C")
+        assertFalse(Rules.isValid(Rules.play(m, 0, Rules.voteMove(m, 0, 0)), 0, 0))
+        assertFalse(Rules.isValid(Rules.play(m, 0, Rules.voteMove(m, 1, 0)), 1, 0))
+    }
+
+    @Test
+    fun onlyAFullSheetStopsTheOthers() {
+        val m = table(listOf("Carlo", "Chiave", "Cane", "Roma"), listOf("Carlo", "Chiave", "Cane", "Como"), phase = Phase.WRITE)
+        assertEquals(Phase.WRITE, Rules.play(m, 0, Rules.stopMove(m)).phase)
+        assertEquals(Phase.REVIEW, Rules.play(m, 1, Rules.stopMove(m)).phase)
+    }
+
+    @Test
+    fun lateOrBrokenMovesChangeNothing() {
+        val m = table(none, none, phase = Phase.WRITE)
+        val late = Rules.wordsMove(m, listOf("Carlo", "", "", ""))
+        val next = m.copy(letters = "CB")
+        assertEquals(next, Rules.play(next, 1, late))
+        val review = Rules.timeUp(m)
+        assertEquals(review, Rules.play(review, 1, late))
+        assertEquals(review, Rules.play(review, 1, Rules.voteMove(review, 9, 0)))
+        assertEquals(review, Rules.play(review, 1, Rules.voteMove(review, 0, -1)))
+        assertEquals(review, Rules.play(review, 1, JSONObject()))
+    }
+
+    @Test
+    fun scoresAddUpAndLettersNeverRepeat() {
+        var m = Rules.next(table(listOf("Carlo", "", "", ""), none), Random(1), 0)
+        assertEquals(listOf(20, 0), m.players.map { it.score })
+        assertEquals(Phase.WRITE, m.phase)
+        assertTrue(m.players.all { it.words == none } && m.votes.isEmpty())
+        m = Rules.next(Rules.timeUp(m), Random(1), 0)
+        assertEquals(Phase.END, m.phase)
+        assertEquals(listOf(0, 0), Rules.again(m).players.map { it.score })
+
+        var long = table(none).copy(rounds = 8)
+        while (long.phase != Phase.END) long = Rules.next(Rules.timeUp(long), Random(3), 0)
+        assertEquals(8, long.letters.toSet().size)
+    }
+
+    @Test
+    fun guestsNeverReceiveTheWordsOfTheOthersWhileWriting() {
+        val m = table(listOf("Carlo", "Chiave", "", ""), listOf("Cesare", "", "", ""), phase = Phase.WRITE)
+        val sent = encode(m, 1, 20_000).toString()
+        assertFalse("Carlo" in sent || "id0" in sent || "id1" in sent)
+        val seen = decode(JSONObject(sent), 1_000)
+        assertEquals(31_000, seen.endsAt)
+        assertEquals(listOf("•", "•", "", ""), seen.players[0].words)
+        assertEquals("Cesare", seen.players[1].words[0])
+
+        val review = Rules.timeUp(m).let { Rules.play(it, 1, Rules.voteMove(it, 0, 0)) }
+        val open = decode(JSONObject(encode(review, 1, 0).toString()), 0)
+        assertEquals(review.copy(players = review.players.map { it.copy(id = "") }), open)
+    }
+
+    @Test
+    fun thePhoneKnowsWordsForEveryLetter() {
+        assertEquals(19, Words.letters.size)
+        for (letter in Words.letters) {
+            val lists = Words.of(letter)
+            assertEquals("$letter", 4, lists.size)
+            for (list in lists) assertTrue("$letter $list", list.size >= 4 && list.toSet().size == list.size && list.all { Rules.fits(it, letter) })
+        }
+    }
+
+    @Test
+    fun aLinkCarriesMessagesAndHangsUpOnNonsense() = runBlocking {
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            val near = Link(Socket(server.inetAddress, server.localPort))
+            val farSocket = server.accept()
+            val far = Link(farSocket)
+            val heard = mutableListOf<String>()
+            withTimeout(10_000) {
+                val listening = async(Dispatchers.Default) { far.listen { heard += it.getString("w") } }
+                val hanging = async(Dispatchers.Default) { near.listen {} }
+                near.send(JSONObject().put("w", "Forlì"))
+                near.end(JSONObject().put("w", "ciao"))
+                listening.await()
+                hanging.await()
+            }
+            assertEquals(listOf("Forlì", "ciao"), heard)
+
+            val stranger = Socket(server.inetAddress, server.localPort)
+            val link = Link(server.accept())
+            stranger.getOutputStream().write("GET / HTTP/1.1\r\n\r\n".toByteArray())
+            withTimeout(10_000) { link.listen {} }
+            assertEquals(-1, stranger.getInputStream().read())
+        }
+    }
+}

@@ -387,6 +387,8 @@ fun GameTextField(
     showLabel: Boolean = true,
     floor: Color = WellFloor,
     pin: Boolean = false,
+    /** The keyboard goes on to the next field instead of closing. */
+    next: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
@@ -407,7 +409,7 @@ fun GameTextField(
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 keyboardType = if (pin) KeyboardType.NumberPassword else KeyboardType.Text,
-                imeAction = ImeAction.Done,
+                imeAction = if (next) ImeAction.Next else ImeAction.Done,
             ),
             visualTransformation = if (pin) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),

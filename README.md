@@ -2,7 +2,7 @@
 
 # D Party Game
 
-Quattro giochi in italiano per Android, su un solo telefono. Scegli una scatola oppure tocca **Scegli per noi** e lascia decidere al dado (FunCouple, che è solo per due, resta fuori dal sorteggio).
+Cinque giochi in italiano per Android, su un solo telefono o, per Nomi, Cose, Animali e Città, su uno a testa. Scegli una scatola oppure tocca **Scegli per noi** e lascia decidere al dado (FunCouple, che è solo per due, resta fuori dal sorteggio).
 
 [Scarica l’APK per Android 8 o successivo](https://github.com/carellice/d-party-game/releases/latest)
 
@@ -18,13 +18,20 @@ Da 3 a 12 giocatori. Tutti leggono la stessa parola segreta, tranne l’impostor
 
 Trova le dieci risposte di una classifica in dieci tentativi. Puoi giocare da solo o sfidare un amico a turno. Ci sono 200 classifiche con fonti e date di riferimento.
 
+## Nomi, Cose, Animali e Città
+
+Esce una lettera e si scrivono un nome, una cosa, un animale e una città che iniziano così. Chi finisce tocca **Stop!** e si fermano tutti, altrimenti decide il tempo. Una parola vale 10 punti se l’hai solo tu, 5 se l’ha scritta anche un altro, 20 se sei l’unico ad averne trovata una. Una parola dubbia si contesta con ✕: se più di metà degli altri è d’accordo, non vale. Si scelgono 3, 5 o 8 lettere e 60, 90 o 120 secondi.
+
+- **Da solo**, contro il telefono. Il giudice delle parole sei tu.
+- **Più telefoni**, da 2 a 12, sulla stessa rete Wi-Fi e con l’app installata. Uno tocca **Crea una stanza**, gli altri la vedono nell’elenco e la toccano. Se il router la nasconde, basta scrivere l’indirizzo che compare nella stanza. Chi perde la connessione rientra da solo al suo posto.
+
 ## FunCouple
 
 Il gioco per la coppia, con la sua grafica e le sue impostazioni. Per ora si apre solo con un PIN, anche dal widget.
 
 ## Dati e aggiornamenti
 
-Le partite funzionano offline. Le preferenze e i progressi restano sul dispositivo. D Party Game si installa separatamente dalle app originali e non importa i salvataggi precedenti. I dati di FunCouple restano esclusi dai backup di Android. Il riconoscimento vocale facoltativo di Topperia usa il servizio configurato sul dispositivo. Gli aggiornamenti provengono dalle release GitHub di questo progetto.
+Le partite funzionano offline. In quelle con più telefoni nomi e parole passano solo sulla rete locale, senza server esterni. Le preferenze e i progressi restano sul dispositivo. D Party Game si installa separatamente dalle app originali e non importa i salvataggi precedenti. I dati di FunCouple restano esclusi dai backup di Android. Il riconoscimento vocale facoltativo di Topperia usa il servizio configurato sul dispositivo. Gli aggiornamenti provengono dalle release GitHub di questo progetto.
 
 ## Sviluppo
 

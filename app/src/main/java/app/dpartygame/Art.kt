@@ -188,6 +188,53 @@ internal fun DrawScope.impostorCover(t: Float) {
     placed(16f, 0f, 0.67f, Color(0xFFF4E8CC), true)
 }
 
+private val LetterA = Path().apply {
+    moveTo(-5f, -14f)
+    lineTo(5f, -14f)
+    lineTo(14f, 14f)
+    lineTo(6.5f, 14f)
+    lineTo(4.6f, 8f)
+    lineTo(-4.6f, 8f)
+    lineTo(-6.5f, 14f)
+    lineTo(-14f, 14f)
+    close()
+    // the hole
+    moveTo(0f, -7.5f)
+    lineTo(-2.8f, 2.4f)
+    lineTo(2.8f, 2.4f)
+    close()
+}
+
+/** A sheet with a column for each category, the letter in play and a pencil at work. */
+internal fun DrawScope.notepad(t: Float) {
+    val columns = listOf(Color(0xFFD93A2B), Color(0xFF2F8FE0), Color(0xFF2FA36B), Color(0xFF8A55D0))
+    rotate(-5f, Offset(46f, 40f)) {
+        drawRoundRect(Color(0xFF6E3A08), Offset(8f, 11f), Size(74f, 62f), CornerRadius(5f))
+        drawRoundRect(Brush.verticalGradient(listOf(Color.White, Ivory), 6f, 68f), Offset(8f, 6f), Size(74f, 62f), CornerRadius(5f))
+        columns.forEachIndexed { i, color ->
+            val x = 12f + i * 17f
+            drawRoundRect(lit(color, 10f, 18f), Offset(x, 10f), Size(15f, 8f), CornerRadius(2.5f))
+            for (row in 0..4) {
+                val y = 26f + row * 8.5f
+                drawLine(Color(0xFFBFD3E0), Offset(x, y + 2.5f), Offset(x + 15f, y + 2.5f), 0.7f)
+                // the last word is still being written
+                if (row < 2 || (row == 2 && i < 2)) drawLine(Ink.copy(alpha = 0.75f), Offset(x + 1f, y), Offset(x + 9f + (i * 5 + row * 3) % 5, y), 2.2f, StrokeCap.Round)
+            }
+        }
+    }
+    translate(28f, 55f) { rotate(-8f + t * 4f, Offset.Zero) { scale(1.05f, 1.05f, Offset.Zero) { cutout(LetterA, Vermilion, 4f, -14f, 14f) } } }
+    translate(56f + t * 3f, 47f) {
+        rotate(38f + t * 3f, Offset.Zero) {
+            val tip = Path().apply { moveTo(0f, 0f); lineTo(-4.5f, -10f); lineTo(4.5f, -10f); close() }
+            drawPath(tip, Color(0xFFF3D2A2))
+            drawPath(Path().apply { moveTo(0f, 0f); lineTo(-1.6f, -3.6f); lineTo(1.6f, -3.6f); close() }, Ink)
+            drawRect(Brush.horizontalGradient(listOf(Color(0xFF5FC7E8), Color(0xFF1C7FA6)), -4.5f, 4.5f), Offset(-4.5f, -38f), Size(9f, 28f))
+            drawRect(Color(0xFFC9CED6), Offset(-4.5f, -42f), Size(9f, 4f))
+            drawRoundRect(Color(0xFFFF9EB8), Offset(-4.5f, -48f), Size(9f, 7f), CornerRadius(3f))
+        }
+    }
+}
+
 /** A die on a 40 x 44 board. */
 internal fun DrawScope.die(face: Int) {
     drawRoundRect(shade(Vermilion), Offset(2f, 6f), Size(36f, 36f), CornerRadius(9f))
