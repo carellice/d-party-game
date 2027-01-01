@@ -6,6 +6,8 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.annotation.RawRes
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -31,6 +33,7 @@ class Sfx(context: Context, private val settings: () -> Settings) {
         )
         .build()
     private val ids = Sound.entries.associateWith { pool.load(context, it.res, 1) }
+    private val vibrator = context.getSystemService(Vibrator::class.java)
     private var lastTick = 0L
 
     val haptics: Boolean get() = settings().haptics
@@ -48,6 +51,13 @@ class Sfx(context: Context, private val settings: () -> Settings) {
         lastTick = now
         play(Sound.TICK, gain)
     }
+
+    /** Pauses and buzzes in turn, [timings] in ms, each as strong as its [amplitudes] (0..255). It takes the place of the one before. */
+    fun vibrate(timings: LongArray, amplitudes: IntArray) {
+        if (haptics) vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
+    }
+
+    fun stopVibrating() = vibrator.cancel()
 
     fun release() = pool.release()
 }

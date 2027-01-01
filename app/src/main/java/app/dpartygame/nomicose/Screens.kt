@@ -93,6 +93,7 @@ import com.flaviocecca.ondalunga.ui.Raised
 import com.flaviocecca.ondalunga.ui.RoundIconButton
 import com.flaviocecca.ondalunga.ui.Toggle
 import kotlinx.coroutines.delay
+import kotlin.math.pow
 
 private val Sea = Color(0xFF14607A)
 private val SeaKey = Color(0xFF2A7E99)
@@ -437,6 +438,10 @@ private fun WritePage(m: Match, vm: NomiCoseViewModel) {
     }
 }
 
+/** Thirteen heartbeats, closer and stronger each time: they last the two seconds in which the letters run. */
+private val BeatTimes = LongArray(26) { if (it % 2 == 0) (300 * 0.8.pow(it / 2)).toLong() else 45 }
+private val BeatStrengths = IntArray(26) { if (it % 2 == 0) 0 else 50 + it * 8 }
+
 /** Letters run on the tile, then the one in play stays. */
 @Composable
 private fun DrawPage(m: Match, left: Long) {
@@ -444,6 +449,8 @@ private fun DrawPage(m: Match, left: Long) {
     val out = left < 1000
     val pop = remember { Animatable(1f) }
     LaunchedEffect(left / 100) { if (!out) sfx?.tick() }
+    DisposableEffect(Unit) { onDispose { sfx?.stopVibrating() } }
+    LaunchedEffect(out) { if (out) sfx?.vibrate(longArrayOf(0, 350), intArrayOf(0, 255)) else sfx?.vibrate(BeatTimes, BeatStrengths) }
     LaunchedEffect(out) { if (out) { sfx?.play(Sound.BULLSEYE); pop.snapTo(1.35f); pop.animateTo(1f, spring(0.4f, 300f)) } }
     Column(
         Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
