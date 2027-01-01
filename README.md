@@ -20,7 +20,7 @@ Trova le dieci risposte di una classifica in dieci tentativi. Puoi giocare da so
 
 ## Nomi, Cose, Animali e Città
 
-Il telefono vibra come un cuore sempre più veloce, poi esce una lettera e si scrivono un nome, una cosa, un animale e una città che iniziano così. Il turno finisce come preferite: **col più veloce**, che tocca **Stop!** e ferma tutti (se nessuno riempie tutto decide il tempo), oppure **a tempo**, scrivendo fino all’ultimo secondo. Una parola vale 10 punti se l’hai solo tu, 5 se l’ha scritta anche un altro, 20 se sei l’unico ad averne trovata una. Una parola dubbia si contesta con ✕: se più di metà degli altri è d’accordo, non vale. Si scelgono 3, 5 o 8 lettere e 60, 90, 120 o 180 secondi.
+Il telefono vibra come un cuore sempre più veloce, poi esce una lettera e si scrivono un nome, una cosa, un animale e una città che iniziano così. Il turno finisce come preferite: **col più veloce**, che tocca **Stop!** e ferma tutti (se nessuno riempie tutto decide il tempo), oppure **a tempo**, scrivendo fino all’ultimo secondo. Una parola vale 10 punti se l’hai solo tu, 5 se l’ha scritta anche un altro, 20 se sei l’unico ad averne trovata una. Una parola dubbia si contesta con ✕: se più di metà degli altri è d’accordo, non vale. Un errore di battitura si corregge toccando la parola, e i punti si ricalcolano. A tempo, chi ha finito tocca 🙈 e le sue parole diventano puntini: può posare il telefono senza farsi copiare. Si scelgono 3, 5 o 8 lettere e 60, 90, 120 o 180 secondi.
 
 Le colonne si cambiano: da 1 a 12, prese tra 44 già pronte (cognomi, nazioni, mestieri, film, canzoni, scuse per il ritardo…) o inventate da voi.
 

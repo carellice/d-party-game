@@ -57,6 +57,27 @@ class RulesTest {
     }
 
     @Test
+    fun aCorrectedWordChangesThePoints() {
+        var m = table(listOf("Gatto", "Csaa", "", ""), listOf("Cnae", "Casa", "", ""))
+        m = Rules.play(m, 1, Rules.voteMove(m, 0, 1))
+        assertEquals(listOf(listOf(0, 0, 0, 0), listOf(20, 20, 0, 0)), Rules.points(m))
+        m = Rules.play(m, 1, Rules.fixMove(m, 0, 1, " Casa "))
+        assertEquals("Casa", m.players[0].words[1])
+        assertTrue("the votes were about the word before", m.votes.isEmpty())
+        assertEquals(listOf(listOf(0, 5, 0, 0), listOf(20, 5, 0, 0)), Rules.points(m))
+        m = Rules.play(m, 0, Rules.fixMove(m, 0, 0, "Cane"))
+        assertEquals("also a slip on the first letter", listOf(10, 5, 0, 0), Rules.points(m)[0])
+
+        m = Rules.play(m, 1, Rules.voteMove(m, 0, 0))
+        for (move in listOf(
+            Rules.fixMove(m, 0, 0, "Cane"), Rules.fixMove(m, 0, 0, ""), Rules.fixMove(m, 0, 0, "Gatto"),
+            Rules.fixMove(m, 0, 2, "Cane"), Rules.fixMove(m, 9, 0, "Cane"), Rules.fixMove(m, 0, -1, "Cane"),
+        )) assertEquals("$move", m, Rules.play(m, 0, move))
+        val writing = m.copy(phase = Phase.WRITE)
+        assertEquals(writing, Rules.play(writing, 0, Rules.fixMove(writing, 0, 0, "Cavallo")))
+    }
+
+    @Test
     fun aloneYouJudgeEveryWord() {
         val m = Match(listOf(Player("Tu", words = listOf("Cxx", "", "", "")), Player("Telefono", cpu = true, words = listOf("Carlo", "", "", ""))), phase = Phase.REVIEW, letters = "C")
         assertFalse(Rules.isValid(Rules.play(m, 0, Rules.voteMove(m, 0, 0)), 0, 0))

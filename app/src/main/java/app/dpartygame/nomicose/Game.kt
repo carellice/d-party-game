@@ -145,6 +145,17 @@ object Rules {
                     (vote.player != player || m.solo)
                 ) return m.copy(votes = if (vote in m.votes) m.votes - vote else m.votes + vote)
             }
+            "fix" -> {
+                val owner = move.getInt("player")
+                val column = move.getInt("column")
+                val word = clean(move.getString("word").trim(), WORD_LENGTH)
+                val typed = m.players.getOrNull(owner)?.words?.getOrNull(column).orEmpty()
+                // only slips of the pen: who left a blank cannot fill it now
+                if (m.phase == Phase.REVIEW && typed.isNotBlank() && word != typed && fits(word, m.letter)) return m.copy(
+                    players = m.players.mapIndexed { i, p -> if (i == owner) p.copy(words = p.words.mapIndexed { c, old -> if (c == column) word else old }) else p },
+                    votes = m.votes.filterNot { it.player == owner && it.column == column }.toSet(), // they were about the word before
+                )
+            }
         }
         return m
     }
@@ -152,6 +163,8 @@ object Rules {
     fun wordsMove(m: Match, words: List<String>): JSONObject = move("words", m).put("words", JSONArray(words))
     fun stopMove(m: Match): JSONObject = move("stop", m)
     fun voteMove(m: Match, player: Int, column: Int): JSONObject = move("vote", m).put("player", player).put("column", column)
+    fun fixMove(m: Match, player: Int, column: Int, word: String): JSONObject =
+        move("fix", m).put("player", player).put("column", column).put("word", word)
     private fun move(type: String, m: Match) = JSONObject().put("t", type).put("round", m.letters.length)
 }
 

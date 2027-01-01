@@ -313,6 +313,7 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
 
     fun stop() = play(Rules::stopMove)
     fun vote(player: Int, column: Int) = play { Rules.voteMove(it, player, column) }
+    fun fix(player: Int, column: Int, word: String) = play { Rules.fixMove(it, player, column, word) }
 
     /** Leaves the table; when hosting, the room closes for everyone. */
     fun quit() {
@@ -342,6 +343,6 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
 
     private companion object {
         /** To raise when the messages between phones change. */
-        const val PROTOCOL = 2
+        const val PROTOCOL = 3
     }
 }

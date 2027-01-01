@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -312,6 +313,8 @@ private fun RulesDialog(onClose: () -> Unit) = GameDialog(
         "Stop!" to "Chi ha finito tocca Stop! e tutti posano la penna. Altrimenti decide il tempo. Se preferite, scegliete “A tempo”: si scrive fino all’ultimo secondo.",
         "I punti" to "${Rules.UNIQUE} punti per una parola che hai solo tu, ${Rules.SHARED} se l’ha scritta anche un altro, ${Rules.ALONE} se sei l’unico ad averne trovata una.",
         "Non vale!" to "Una parola non convince? Tocca ✕. Se più di metà degli altri è d’accordo, non vale. Da solo fai tu da giudice.",
+        "Errori di battitura" to "A fine turno chiunque può toccare una parola e correggerla: i punti si ricalcolano. Chi non ha scritto niente non può aggiungere parole.",
+        "Giù il telefono" to "Se giocate “A tempo” e hai finito, tocca 🙈 in alto: le tue parole diventano puntini e nessuno le copia.",
         "Più telefoni" to "Uno crea la stanza, gli altri la toccano nell’elenco: da 2 a ${Rules.MAX_PLAYERS}, sulla stessa rete Wi-Fi e con l’app installata.",
     )) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -395,6 +398,8 @@ private fun WritePage(m: Match, vm: NomiCoseViewModel) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     val done = vm.words.all { Rules.fits(it, m.letter) }
+    val focus = LocalFocusManager.current
+    var hidden by rememberSaveable { mutableStateOf(false) }
 
     Page(footer = {
         if (m.ending == Ending.TIME) Body("Si scrive fino allo scadere del tempo.")
@@ -416,6 +421,10 @@ private fun WritePage(m: Match, vm: NomiCoseViewModel) {
                     }
                 }
             }
+            // who stops early lays the phone on the table, in sight of the others
+            if (m.ending == Ending.TIME) RoundIconButton(
+                "🙈", if (hidden) "Mostra le parole" else "Nascondi le parole", { hidden = !hidden; focus.clearFocus() }, if (hidden) Vermilion else SeaKey,
+            )
             Text(
                 "$seconds", Modifier.semantics { contentDescription = "$seconds secondi" },
                 color = if (seconds <= 10) Color(0xFFFF8A7A) else Ivory, fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Black,
@@ -430,7 +439,7 @@ private fun WritePage(m: Match, vm: NomiCoseViewModel) {
                 GameTextField(
                     word, { vm.write(i, it) }, if (wrong) "$column · deve iniziare per ${m.letter}" else column,
                     accent = if (wrong) Color(0xFFFF8A7A) else Chalk, placeholder = "${m.letter}…", floor = SeaDark,
-                    next = i < m.columns.lastIndex,
+                    hidden = hidden, next = i < m.columns.lastIndex,
                     modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
                 )
             }
@@ -481,6 +490,7 @@ private fun ReviewPage(m: Match, vm: NomiCoseViewModel) {
             Headline("Giù le penne!")
         }
         Body(if (m.solo) "Fai tu da giudice: tocca ✕ sulle parole che non valgono." else "Una parola non vi convince? Toccate ✕.")
+        Body("Un errore di battitura? " + if (m.solo) "Tocca la parola e correggila." else "Toccate la parola e correggetela.")
         m.columns.forEachIndexed { c, column ->
             Panel {
                 Label(column, color = Chalk)
@@ -499,11 +509,14 @@ private fun WordRow(m: Match, vm: NomiCoseViewModel, player: Int, p: Player, col
     val word = p.words[column]
     val valid = Rules.isValid(m, player, column)
     val against = Rules.votesAgainst(m, player, column)
+    val fixable = word.isNotBlank() && !p.cpu
+    var fixing by rememberSaveable { mutableStateOf(false) }
+    if (fixing) FixDialog(m, p.name, column, word, { fixing = false }) { vm.fix(player, column, it); fixing = false }
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Pawn(player, 32.dp)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).clickable(fixable, "Correggi") { fixing = true }) {
             Text(
-                word.ifBlank { "—" }, color = Ivory.copy(alpha = if (valid) 1f else 0.55f), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                word.ifBlank { "—" } + if (fixable) " ✎" else "", color = Ivory.copy(alpha = if (valid) 1f else 0.55f), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
                 textDecoration = if (valid || word.isBlank()) null else TextDecoration.LineThrough, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -520,6 +533,27 @@ private fun WordRow(m: Match, vm: NomiCoseViewModel, player: Int, p: Player, col
             val mine = Vote(vm.me, player, column) in m.votes
             RoundIconButton("✕", if (mine) "$word vale" else "$word non vale", { vm.vote(player, column) }, if (mine) Vermilion else SeaKey)
         } else Spacer(Modifier.size(38.dp))
+    }
+}
+
+@Composable
+private fun FixDialog(m: Match, name: String, column: Int, word: String, onClose: () -> Unit, onFix: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(word) }
+    val fits = Rules.fits(text, m.letter)
+    GameDialog(
+        title = "Correggi la parola",
+        onDismiss = onClose,
+        actions = {
+            ChunkyButton("Annulla", onClose, Modifier.weight(1f), color = SeaKey, contentColor = Ivory, fontSize = 16.sp)
+            ChunkyButton("Correggi", { onFix(text) }, Modifier.weight(1f), color = Chalk, enabled = fits, fontSize = 16.sp, disabledColor = Quiet)
+        },
+        color = Sea,
+    ) {
+        Explain("L’ha scritta $name. I punti si ricalcolano da soli.")
+        GameTextField(
+            text, { text = it.take(Rules.WORD_LENGTH) }, m.columns[column] + if (fits) "" else " · deve iniziare per ${m.letter}",
+            accent = if (fits) Chalk else Color(0xFFFF8A7A), floor = SeaDark,
+        )
     }
 }
 
