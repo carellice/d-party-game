@@ -232,7 +232,16 @@ private fun Options(vm: NomiCoseViewModel) = Column(verticalArrangement = Arrang
     Toggle(listOf(3, 5, 8).map { it to "$it" }, vm.rounds, { vm.configure(rounds = it) }, Chalk, SeaDark)
     Label("Tempo per lettera", Modifier.padding(start = 6.dp), Chalk)
     Toggle(listOf(60, 90, 120).map { it to "$it s" }, vm.seconds, { vm.configure(seconds = it) }, Chalk, SeaDark)
+    Label("Il turno finisce", Modifier.padding(start = 6.dp), Chalk)
+    Toggle(listOf(Ending.FASTEST to "Col più veloce", Ending.TIME to "A tempo"), vm.ending, { vm.configure(ending = it) }, Chalk, SeaDark)
+    Body(vm.ending.explained, minLines = 2)
 }
+
+private val Ending.explained: String
+    get() = when (this) {
+        Ending.FASTEST -> "Chi riempie tutto per primo tocca Stop! e si fermano tutti. Se nessuno ci riesce, decide il tempo."
+        Ending.TIME -> "Si scrive fino all’ultimo secondo: nessuno può fermare gli altri."
+    }
 
 @Composable
 private fun RulesDialog(onClose: () -> Unit) = GameDialog(
@@ -243,7 +252,7 @@ private fun RulesDialog(onClose: () -> Unit) = GameDialog(
 ) {
     for ((title, text) in listOf(
         "La lettera" to "Esce una lettera. Scrivi un nome, una cosa, un animale e una città che iniziano così.",
-        "Stop!" to "Chi ha finito tocca Stop! e tutti posano la penna. Altrimenti decide il tempo.",
+        "Stop!" to "Chi ha finito tocca Stop! e tutti posano la penna. Altrimenti decide il tempo. Se preferite, scegliete “A tempo”: si scrive fino all’ultimo secondo.",
         "I punti" to "${Rules.UNIQUE} punti per una parola che hai solo tu, ${Rules.SHARED} se l’ha scritta anche un altro, ${Rules.ALONE} se sei l’unico ad averne trovata una.",
         "Non vale!" to "Una parola non convince? Tocca ✕. Se più di metà degli altri è d’accordo, non vale. Da solo fai tu da giudice.",
         "Più telefoni" to "Uno crea la stanza, gli altri la toccano nell’elenco: da 2 a ${Rules.MAX_PLAYERS}, sulla stessa rete Wi-Fi e con l’app installata.",
@@ -310,7 +319,7 @@ private fun RoomPage(m: Match, vm: NomiCoseViewModel, leave: () -> Unit) {
                 }
             }
         }
-        if (vm.leads) Options(vm) else Body("${m.rounds} lettere, ${m.seconds} secondi per lettera")
+        if (vm.leads) Options(vm) else Body("${m.rounds} lettere, ${m.seconds} secondi per lettera. ${m.ending.explained}")
     }
 }
 
@@ -327,7 +336,10 @@ private fun WritePage(m: Match, vm: NomiCoseViewModel) {
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     val done = vm.words.all { Rules.fits(it, m.letter) }
 
-    Page(footer = { MainButton(if (done) "Stop!" else "Riempi tutto per dire Stop!", done, vm::stop) }) {
+    Page(footer = {
+        if (m.ending == Ending.TIME) Body("Si scrive fino allo scadere del tempo.")
+        else MainButton(if (done) "Stop!" else "Riempi tutto per dire Stop!", done, vm::stop)
+    }) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Tile(m.letter, 60.dp)
             Column(Modifier.weight(1f)) {

@@ -59,6 +59,8 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
         private set
     var seconds by mutableIntStateOf(prefs.getInt("seconds", 90))
         private set
+    var ending by mutableStateOf(Ending.entries.find { it.name == prefs.getString("ending", null) } ?: Ending.FASTEST)
+        private set
 
     /** `null` while choosing how to play. */
     var match by mutableStateOf<Match?>(null)
@@ -102,18 +104,19 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
         prefs.edit { putBoolean("lan", on) }
     }
 
-    fun configure(rounds: Int = this.rounds, seconds: Int = this.seconds) {
+    fun configure(rounds: Int = this.rounds, seconds: Int = this.seconds, ending: Ending = this.ending) {
         this.rounds = rounds
         this.seconds = seconds
-        prefs.edit { putInt("rounds", rounds); putInt("seconds", seconds) }
-        match?.let { update(it.copy(rounds = rounds, seconds = seconds)) }
+        this.ending = ending
+        prefs.edit { putInt("rounds", rounds); putInt("seconds", seconds); putString("ending", ending.name) }
+        match?.let { update(it.copy(rounds = rounds, seconds = seconds, ending = ending)) }
     }
 
     // ---- alone, or hosting ----
 
     fun playAlone() {
         me = 0
-        match = Match(listOf(Player(name.trim().ifEmpty { "Tu" }), Player("Telefono", cpu = true)), rounds, seconds)
+        match = Match(listOf(Player(name.trim().ifEmpty { "Tu" }), Player("Telefono", cpu = true)), rounds, seconds, ending)
         start()
     }
 
@@ -132,7 +135,7 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
         server = socket
         address = here
         me = 0
-        match = Match(listOf(Player(name.trim())), rounds, seconds)
+        match = Match(listOf(Player(name.trim())), rounds, seconds, ending)
         rooms.announce("Stanza di ${name.trim()}")
         viewModelScope.launch {
             while (true) {
@@ -329,6 +332,6 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
 
     private companion object {
         /** To raise when the messages between phones change. */
-        const val PROTOCOL = 1
+        const val PROTOCOL = 2
     }
 }

@@ -68,6 +68,8 @@ class RulesTest {
         val m = table(listOf("Carlo", "Chiave", "Cane", "Roma"), listOf("Carlo", "Chiave", "Cane", "Como"), phase = Phase.WRITE)
         assertEquals(Phase.WRITE, Rules.play(m, 0, Rules.stopMove(m)).phase)
         assertEquals(Phase.REVIEW, Rules.play(m, 1, Rules.stopMove(m)).phase)
+        val timed = m.copy(ending = Ending.TIME)
+        assertEquals("only the time ends it", timed, Rules.play(timed, 1, Rules.stopMove(timed)))
     }
 
     @Test
@@ -91,7 +93,7 @@ class RulesTest {
         assertTrue(m.players.all { it.words == none } && m.votes.isEmpty())
         m = Rules.next(Rules.timeUp(m), Random(1), 0)
         assertEquals(Phase.END, m.phase)
-        assertEquals(listOf(0, 0), Rules.again(m).players.map { it.score })
+        assertEquals(Match(m.players.map { it.copy(score = 0) }, rounds = 2), Rules.again(m))
 
         var long = table(none).copy(rounds = 8)
         while (long.phase != Phase.END) long = Rules.next(Rules.timeUp(long), Random(3), 0)
@@ -100,7 +102,7 @@ class RulesTest {
 
     @Test
     fun guestsNeverReceiveTheWordsOfTheOthersWhileWriting() {
-        val m = table(listOf("Carlo", "Chiave", "", ""), listOf("Cesare", "", "", ""), phase = Phase.WRITE)
+        val m = table(listOf("Carlo", "Chiave", "", ""), listOf("Cesare", "", "", ""), phase = Phase.WRITE).copy(ending = Ending.TIME)
         val sent = encode(m, 1, 20_000).toString()
         assertFalse("Carlo" in sent || "id0" in sent || "id1" in sent)
         val seen = decode(JSONObject(sent), 1_000)

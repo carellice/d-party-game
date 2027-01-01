@@ -9,6 +9,9 @@ enum class Category(val title: String) { NAMES("Nomi"), THINGS("Cose"), ANIMALS(
 
 enum class Phase { ROOM, WRITE, REVIEW, END }
 
+/** What ends the writing: the first who fills the sheet, with the time as a limit, or only the time. */
+enum class Ending { FASTEST, TIME }
+
 private val Blank = List(Category.entries.size) { "" }
 
 /** [id] recognises a phone that comes back after losing the connection: only the host knows it. */
@@ -30,6 +33,7 @@ data class Match(
     val players: List<Player>,
     val rounds: Int = 5,
     val seconds: Int = 90,
+    val ending: Ending = Ending.FASTEST,
     val phase: Phase = Phase.ROOM,
     /** The letters drawn so far: the last one is in play. */
     val letters: String = "",
@@ -112,8 +116,9 @@ object Rules {
     }
 
     /** Back to the room with whoever is still there. */
-    fun again(m: Match): Match = Match(
-        m.players.filter { it.online }.map { it.copy(score = 0, words = Blank) }, m.rounds, m.seconds,
+    fun again(m: Match): Match = m.copy(
+        players = m.players.filter { it.online }.map { it.copy(score = 0, words = Blank) },
+        phase = Phase.ROOM, letters = "", endsAt = 0, votes = emptySet(),
     )
 
     /** A move of [player], from this phone or from the network: one that is not allowed changes nothing. */
@@ -125,7 +130,7 @@ object Rules {
                 val words = Category.entries.indices.map { clean(sent.optString(it), WORD_LENGTH) }
                 return m.copy(players = m.players.mapIndexed { i, p -> if (i == player) p.copy(words = words) else p })
             }
-            "stop" -> if (m.phase == Phase.WRITE && m.players[player].words.all { fits(it, m.letter) }) return timeUp(m)
+            "stop" -> if (m.phase == Phase.WRITE && m.ending == Ending.FASTEST && m.players[player].words.all { fits(it, m.letter) }) return timeUp(m)
             "vote" -> {
                 val vote = Vote(player, move.getInt("player"), move.getInt("category"))
                 if (m.phase == Phase.REVIEW && vote.player in m.players.indices && vote.category in Category.entries.indices &&
@@ -145,7 +150,7 @@ object Rules {
 /** The table as [viewer] may see it: while writing, the words of the others are only dots. */
 fun encode(m: Match, viewer: Int, now: Long): JSONObject = JSONObject()
     .put("t", "state").put("you", viewer)
-    .put("phase", m.phase.name).put("rounds", m.rounds).put("seconds", m.seconds)
+    .put("phase", m.phase.name).put("rounds", m.rounds).put("seconds", m.seconds).put("ending", m.ending.name)
     .put("letters", m.letters).put("left", m.endsAt - now)
     .put("votes", JSONArray(m.votes.map { JSONArray(listOf(it.voter, it.player, it.category)) }))
     .put("players", JSONArray(m.players.mapIndexed { i, p ->
@@ -160,6 +165,7 @@ fun decode(json: JSONObject, now: Long): Match = Match(
     },
     rounds = json.getInt("rounds"),
     seconds = json.getInt("seconds"),
+    ending = Ending.valueOf(json.getString("ending")),
     phase = Phase.valueOf(json.getString("phase")),
     letters = json.getString("letters"),
     endsAt = now + json.getLong("left"),
