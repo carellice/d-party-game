@@ -61,6 +61,8 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
         private set
     var ending by mutableStateOf(Ending.entries.find { it.name == prefs.getString("ending", null) } ?: Ending.FASTEST)
         private set
+    var columns by mutableStateOf(prefs.getString("columns", null)?.split("\n") ?: Words.classic)
+        private set
 
     /** `null` while choosing how to play. */
     var match by mutableStateOf<Match?>(null)
@@ -104,19 +106,27 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
         prefs.edit { putBoolean("lan", on) }
     }
 
-    fun configure(rounds: Int = this.rounds, seconds: Int = this.seconds, ending: Ending = this.ending) {
+    fun configure(
+        rounds: Int = this.rounds, seconds: Int = this.seconds, ending: Ending = this.ending, columns: List<String> = this.columns,
+    ) {
         this.rounds = rounds
         this.seconds = seconds
         this.ending = ending
-        prefs.edit { putInt("rounds", rounds); putInt("seconds", seconds); putString("ending", ending.name) }
-        match?.let { update(it.copy(rounds = rounds, seconds = seconds, ending = ending)) }
+        this.columns = columns
+        prefs.edit {
+            putInt("rounds", rounds)
+            putInt("seconds", seconds)
+            putString("ending", ending.name)
+            putString("columns", columns.joinToString("\n"))
+        }
+        match?.let { update(it.copy(rounds = rounds, seconds = seconds, ending = ending, columns = columns)) }
     }
 
     // ---- alone, or hosting ----
 
     fun playAlone() {
         me = 0
-        match = Match(listOf(Player(name.trim().ifEmpty { "Tu" }), Player("Telefono", cpu = true)), rounds, seconds, ending)
+        match = Match(listOf(Player(name.trim().ifEmpty { "Tu" }), Player("Telefono", cpu = true)), rounds, seconds, ending, columns)
         start()
     }
 
@@ -135,7 +145,7 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
         server = socket
         address = here
         me = 0
-        match = Match(listOf(Player(name.trim())), rounds, seconds, ending)
+        match = Match(listOf(Player(name.trim())), rounds, seconds, ending, columns)
         rooms.announce("Stanza di ${name.trim()}")
         viewModelScope.launch {
             while (true) {
@@ -296,13 +306,13 @@ class NomiCoseViewModel(application: Application) : AndroidViewModel(application
         if (leads) update(Rules.play(m, me, move(m))) else host?.send(move(m))
     }
 
-    fun write(category: Category, text: String) {
-        words = words.mapIndexed { i, word -> if (i == category.ordinal) text.take(Rules.WORD_LENGTH) else word }
+    fun write(column: Int, text: String) {
+        words = words.mapIndexed { i, word -> if (i == column) text.take(Rules.WORD_LENGTH) else word }
         play { Rules.wordsMove(it, words) }
     }
 
     fun stop() = play(Rules::stopMove)
-    fun vote(player: Int, category: Category) = play { Rules.voteMove(it, player, category.ordinal) }
+    fun vote(player: Int, column: Int) = play { Rules.voteMove(it, player, column) }
 
     /** Leaves the table; when hosting, the room closes for everyone. */
     fun quit() {

@@ -159,13 +159,14 @@ fun ImpostoreApp(vm: ImpostoreViewModel = viewModel()) {
     }
 }
 
-/** Scrolling content with the main action always in reach below it. */
+/** Scrolling content with the main action always in reach below it, and [header] always in sight above. */
 @Composable
-internal fun Page(footer: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun Page(footer: @Composable ColumnScope.() -> Unit, header: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Box(Modifier.widthIn(max = 540.dp)) { header() }
         BoxWithConstraints(Modifier.weight(1f).widthIn(max = 540.dp).fillMaxWidth()) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).fillMaxWidth(),

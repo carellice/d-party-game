@@ -15,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +55,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -85,6 +88,7 @@ import com.flaviocecca.ondalunga.ui.Label
 import com.flaviocecca.ondalunga.ui.LogoInk
 import com.flaviocecca.ondalunga.ui.LogoWord
 import com.flaviocecca.ondalunga.ui.Panel
+import com.flaviocecca.ondalunga.ui.PushKey
 import com.flaviocecca.ondalunga.ui.Raised
 import com.flaviocecca.ondalunga.ui.RoundIconButton
 import com.flaviocecca.ondalunga.ui.Toggle
@@ -113,7 +117,7 @@ fun NomiCoseApp(vm: NomiCoseViewModel = viewModel()) {
     val context = LocalContext.current.applicationContext
     val sfx = remember { SettingsStore(context).let { store -> Sfx(context) { store.value } } }
     DisposableEffect(Unit) { onDispose { sfx.release() } }
-    // four fields must fit above the keyboard: cap very large system fonts
+    // at least four fields must fit above the keyboard: cap very large system fonts
     val density = LocalDensity.current
     val gameDensity = Density(density.density, density.fontScale.coerceAtMost(1.15f))
     Box(Modifier.fillMaxSize().squaredPaper()) {
@@ -228,13 +232,64 @@ private fun NearbyRooms(vm: NomiCoseViewModel, ready: Boolean) {
 
 @Composable
 private fun Options(vm: NomiCoseViewModel) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    if (choosing) ColumnsDialog(vm) { choosing = false }
+    Columns(vm.columns) {
+        GhostButton("Scegli le colonne", { choosing = true }, Modifier.padding(top = 8.dp), SeaKey)
+    }
     Label("Quante lettere", Modifier.padding(start = 6.dp), Chalk)
     Toggle(listOf(3, 5, 8).map { it to "$it" }, vm.rounds, { vm.configure(rounds = it) }, Chalk, SeaDark)
     Label("Tempo per lettera", Modifier.padding(start = 6.dp), Chalk)
-    Toggle(listOf(60, 90, 120).map { it to "$it s" }, vm.seconds, { vm.configure(seconds = it) }, Chalk, SeaDark)
+    Toggle(listOf(60, 90, 120, 180).map { it to "$it s" }, vm.seconds, { vm.configure(seconds = it) }, Chalk, SeaDark)
     Label("Il turno finisce", Modifier.padding(start = 6.dp), Chalk)
     Toggle(listOf(Ending.FASTEST to "Col più veloce", Ending.TIME to "A tempo"), vm.ending, { vm.configure(ending = it) }, Chalk, SeaDark)
-    Body(vm.ending.explained, minLines = 2)
+    Body(vm.ending.explained, minLines = 3)
+}
+
+/** What is to be written, for who chooses it and for who is waiting to start. */
+@Composable
+private fun Columns(columns: List<String>, action: @Composable () -> Unit = {}) = Panel {
+    Label("Colonne · ${columns.size}", color = Chalk)
+    Body(columns.joinToString(" · "))
+    action()
+}
+
+@Composable
+private fun ColumnsDialog(vm: NomiCoseViewModel, onClose: () -> Unit) = GameDialog(
+    title = "Colonne · ${vm.columns.size}",
+    onDismiss = onClose,
+    actions = { ChunkyButton("Fatto", onClose, color = Chalk) },
+    color = Sea,
+) {
+    var mine by rememberSaveable { mutableStateOf("") }
+    val full = vm.columns.size >= Rules.MAX_COLUMNS
+    if (full) Explain("Sono ${Rules.MAX_COLUMNS}, il massimo. Togline una per metterne un’altra.")
+    else {
+        Explain("Tocca quelle su cui giocare, fino a ${Rules.MAX_COLUMNS}, o inventane una." + if (vm.lan) "" else " Nelle tue il telefono non sa rispondere.")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            GameTextField(
+                mine, { mine = it.take(Rules.COLUMN_LENGTH) }, "", accent = Chalk, placeholder = "Una tua colonna", showLabel = false,
+                floor = SeaDark, modifier = Modifier.weight(1f).semantics { contentDescription = "Una tua colonna" },
+            )
+            RoundIconButton("＋", "Aggiungi la colonna", { vm.configure(columns = Rules.addColumn(vm.columns, mine)); mine = "" }, SeaKey)
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (column in vm.columns - Words.columns.toSet() + Words.columns) {
+            val on = column in vm.columns
+            PushKey(
+                { vm.configure(columns = if (on) vm.columns - column else Rules.addColumn(vm.columns, column)) },
+                if (on) Chalk else if (full) Quiet else SeaKey, Modifier.semantics { selected = on }, depth = 4.dp, shape = RoundedCornerShape(14.dp),
+                // one column always stays: there must be something to write
+                enabled = if (on) vm.columns.size > 1 else !full,
+            ) {
+                Text(
+                    column, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = if (on) Ink else Ivory.copy(alpha = if (full) 0.5f else 1f),
+                    fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
 }
 
 private val Ending.explained: String
@@ -252,6 +307,7 @@ private fun RulesDialog(onClose: () -> Unit) = GameDialog(
 ) {
     for ((title, text) in listOf(
         "La lettera" to "Esce una lettera. Scrivi un nome, una cosa, un animale e una città che iniziano così.",
+        "Le colonne" to "Puoi cambiarle: ce ne sono ${Words.columns.size} pronte, più quelle che inventi tu. Se ne giocano da 1 a ${Rules.MAX_COLUMNS}.",
         "Stop!" to "Chi ha finito tocca Stop! e tutti posano la penna. Altrimenti decide il tempo. Se preferite, scegliete “A tempo”: si scrive fino all’ultimo secondo.",
         "I punti" to "${Rules.UNIQUE} punti per una parola che hai solo tu, ${Rules.SHARED} se l’ha scritta anche un altro, ${Rules.ALONE} se sei l’unico ad averne trovata una.",
         "Non vale!" to "Una parola non convince? Tocca ✕. Se più di metà degli altri è d’accordo, non vale. Da solo fai tu da giudice.",
@@ -319,7 +375,10 @@ private fun RoomPage(m: Match, vm: NomiCoseViewModel, leave: () -> Unit) {
                 }
             }
         }
-        if (vm.leads) Options(vm) else Body("${m.rounds} lettere, ${m.seconds} secondi per lettera. ${m.ending.explained}")
+        if (vm.leads) Options(vm) else {
+            Columns(m.columns)
+            Body("${m.rounds} lettere, ${m.seconds} secondi per lettera. ${m.ending.explained}")
+        }
     }
 }
 
@@ -339,19 +398,19 @@ private fun WritePage(m: Match, vm: NomiCoseViewModel) {
     Page(footer = {
         if (m.ending == Ending.TIME) Body("Si scrive fino allo scadere del tempo.")
         else MainButton(if (done) "Stop!" else "Riempi tutto per dire Stop!", done, vm::stop)
-    }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    }, header = {
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Tile(m.letter, 60.dp)
             Column(Modifier.weight(1f)) {
                 Label("Lettera ${m.letters.length} di ${m.rounds}", color = Chalk)
                 if (!m.solo) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     m.players.forEachIndexed { i, p ->
                         if (i != vm.me) Row(
-                            Modifier.alpha(if (p.online) 1f else 0.4f).clearAndSetSemantics { contentDescription = "${p.name}: ${p.words.count(String::isNotBlank)} su 4" },
+                            Modifier.alpha(if (p.online) 1f else 0.4f).clearAndSetSemantics { contentDescription = "${p.name}: ${p.words.count(String::isNotBlank)} su ${m.columns.size}" },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Pawn(i, 26.dp)
-                            Text("${p.words.count(String::isNotBlank)}/4", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("${p.words.count(String::isNotBlank)}/${m.columns.size}", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -361,16 +420,17 @@ private fun WritePage(m: Match, vm: NomiCoseViewModel) {
                 color = if (seconds <= 10) Color(0xFFFF8A7A) else Ivory, fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Black,
             )
         }
-        // close together: all four must stay above the keyboard
+    }) {
+        // close together: as many as possible must stay above the keyboard
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (category in Category.entries) {
-                val word = vm.words.getOrElse(category.ordinal) { "" }
+            m.columns.forEachIndexed { i, column ->
+                val word = vm.words.getOrElse(i) { "" }
                 val wrong = word.length > 1 && !Rules.fits(word, m.letter)
                 GameTextField(
-                    word, { vm.write(category, it) }, if (wrong) "${category.title} · deve iniziare per ${m.letter}" else category.title,
+                    word, { vm.write(i, it) }, if (wrong) "$column · deve iniziare per ${m.letter}" else column,
                     accent = if (wrong) Color(0xFFFF8A7A) else Chalk, placeholder = "${m.letter}…", floor = SeaDark,
-                    next = category != Category.entries.last(),
-                    modifier = if (category == Category.NAMES) Modifier.focusRequester(first) else Modifier,
+                    next = i < m.columns.lastIndex,
+                    modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
                 )
             }
         }
@@ -414,9 +474,11 @@ private fun ReviewPage(m: Match, vm: NomiCoseViewModel) {
             Headline("Giù le penne!")
         }
         Body(if (m.solo) "Fai tu da giudice: tocca ✕ sulle parole che non valgono." else "Una parola non vi convince? Toccate ✕.")
-        for (category in Category.entries) Panel {
-            Label(category.title, color = Chalk)
-            m.players.forEachIndexed { i, p -> WordRow(m, vm, i, p, category, points[i][category.ordinal]) }
+        m.columns.forEachIndexed { c, column ->
+            Panel {
+                Label(column, color = Chalk)
+                m.players.forEachIndexed { i, p -> WordRow(m, vm, i, p, c, points[i][c]) }
+            }
         }
         Panel {
             Label("Classifica", color = Chalk)
@@ -426,10 +488,10 @@ private fun ReviewPage(m: Match, vm: NomiCoseViewModel) {
 }
 
 @Composable
-private fun WordRow(m: Match, vm: NomiCoseViewModel, player: Int, p: Player, category: Category, points: Int) {
-    val word = p.words[category.ordinal]
-    val valid = Rules.isValid(m, player, category.ordinal)
-    val against = Rules.votesAgainst(m, player, category.ordinal)
+private fun WordRow(m: Match, vm: NomiCoseViewModel, player: Int, p: Player, column: Int, points: Int) {
+    val word = p.words[column]
+    val valid = Rules.isValid(m, player, column)
+    val against = Rules.votesAgainst(m, player, column)
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Pawn(player, 32.dp)
         Column(Modifier.weight(1f)) {
@@ -448,8 +510,8 @@ private fun WordRow(m: Match, vm: NomiCoseViewModel, player: Int, p: Player, cat
             color = if (points > 0) Ink else Ivory, fontSize = 15.sp, fontWeight = FontWeight.Black,
         )
         if (Rules.fits(word, m.letter) && (player != vm.me || m.solo)) {
-            val mine = Vote(vm.me, player, category.ordinal) in m.votes
-            RoundIconButton("✕", if (mine) "$word vale" else "$word non vale", { vm.vote(player, category) }, if (mine) Vermilion else SeaKey)
+            val mine = Vote(vm.me, player, column) in m.votes
+            RoundIconButton("✕", if (mine) "$word vale" else "$word non vale", { vm.vote(player, column) }, if (mine) Vermilion else SeaKey)
         } else Spacer(Modifier.size(38.dp))
     }
 }

@@ -20,7 +20,9 @@ Trova le dieci risposte di una classifica in dieci tentativi. Puoi giocare da so
 
 ## Nomi, Cose, Animali e Città
 
-Esce una lettera e si scrivono un nome, una cosa, un animale e una città che iniziano così. Il turno finisce come preferite: **col più veloce**, che tocca **Stop!** e ferma tutti (se nessuno riempie tutto decide il tempo), oppure **a tempo**, scrivendo fino all’ultimo secondo. Una parola vale 10 punti se l’hai solo tu, 5 se l’ha scritta anche un altro, 20 se sei l’unico ad averne trovata una. Una parola dubbia si contesta con ✕: se più di metà degli altri è d’accordo, non vale. Si scelgono 3, 5 o 8 lettere e 60, 90 o 120 secondi.
+Esce una lettera e si scrivono un nome, una cosa, un animale e una città che iniziano così. Il turno finisce come preferite: **col più veloce**, che tocca **Stop!** e ferma tutti (se nessuno riempie tutto decide il tempo), oppure **a tempo**, scrivendo fino all’ultimo secondo. Una parola vale 10 punti se l’hai solo tu, 5 se l’ha scritta anche un altro, 20 se sei l’unico ad averne trovata una. Una parola dubbia si contesta con ✕: se più di metà degli altri è d’accordo, non vale. Si scelgono 3, 5 o 8 lettere e 60, 90, 120 o 180 secondi.
+
+Le colonne si cambiano: da 1 a 12, prese tra 44 già pronte (cognomi, nazioni, mestieri, film, canzoni, scuse per il ritardo…) o inventate da voi.
 
 - **Da solo**, contro il telefono. Il giudice delle parole sei tu.
 - **Più telefoni**, da 2 a 12, sulla stessa rete Wi-Fi e con l’app installata. Uno tocca **Crea una stanza**, gli altri la vedono nell’elenco e la toccano. Se il router la nasconde, basta scrivere l’indirizzo che compare nella stanza. Chi perde la connessione rientra da solo al suo posto.

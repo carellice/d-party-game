@@ -93,7 +93,7 @@ class RulesTest {
         assertTrue(m.players.all { it.words == none } && m.votes.isEmpty())
         m = Rules.next(Rules.timeUp(m), Random(1), 0)
         assertEquals(Phase.END, m.phase)
-        assertEquals(Match(m.players.map { it.copy(score = 0) }, rounds = 2), Rules.again(m))
+        assertEquals(Match(m.players.map { it.copy(score = 0, words = emptyList()) }, rounds = 2), Rules.again(m))
 
         var long = table(none).copy(rounds = 8)
         while (long.phase != Phase.END) long = Rules.next(Rules.timeUp(long), Random(3), 0)
@@ -102,7 +102,7 @@ class RulesTest {
 
     @Test
     fun guestsNeverReceiveTheWordsOfTheOthersWhileWriting() {
-        val m = table(listOf("Carlo", "Chiave", "", ""), listOf("Cesare", "", "", ""), phase = Phase.WRITE).copy(ending = Ending.TIME)
+        val m = table(listOf("Carlo", "Chiave", "", ""), listOf("Cesare", "", "", ""), phase = Phase.WRITE).copy(ending = Ending.TIME, columns = listOf("Nomi", "Cose", "Sport", "Regine di cuori"))
         val sent = encode(m, 1, 20_000).toString()
         assertFalse("Carlo" in sent || "id0" in sent || "id1" in sent)
         val seen = decode(JSONObject(sent), 1_000)
@@ -113,15 +113,40 @@ class RulesTest {
         val review = Rules.timeUp(m).let { Rules.play(it, 1, Rules.voteMove(it, 0, 0)) }
         val open = decode(JSONObject(encode(review, 1, 0).toString()), 0)
         assertEquals(review.copy(players = review.players.map { it.copy(id = "") }), open)
+
+        val room = Match(listOf(Player("Ada")), columns = listOf("Sport"))
+        assertEquals("nobody has a sheet yet", room, decode(JSONObject(encode(room, 0, 0).toString()), 0))
+    }
+
+    @Test
+    fun columnsAreChosenAndMadeUp() {
+        assertEquals(listOf("Nomi", "Cose", "Animali", "Città"), Words.classic)
+        var columns = Rules.addColumn(listOf("Nomi", "Cose"), "  Scuse   per mamma ")
+        assertEquals(listOf("Nomi", "Cose", "Scuse per mamma"), columns)
+        columns = Rules.addColumn(columns, "città")
+        assertEquals("a ready-made one keeps its name and its place", listOf("Nomi", "Cose", "Città", "Scuse per mamma"), columns)
+        for (title in listOf("scuse per mamma", "NOMI", " ", "?!")) assertEquals(title, columns, Rules.addColumn(columns, title))
+        for (column in Words.columns) columns = Rules.addColumn(columns, column)
+        assertEquals(Rules.MAX_COLUMNS, columns.size)
+
+        val m = Rules.start(Match(listOf(Player("Tu"), Player("Telefono", cpu = true)), columns = columns), Random(5), 0)
+        assertEquals(List(12) { "" }, m.players[0].words)
+        assertTrue(m.players[1].words.count { Rules.fits(it, m.letter) } > 4)
+        assertEquals("the phone has no words for a made-up column", "", m.players[1].words.last())
+        val full = Rules.play(m, 0, Rules.wordsMove(m, List(12) { "${m.letter}xx" }))
+        assertEquals(Phase.WRITE, Rules.play(full, 0, Rules.stopMove(full).put("round", 0)).phase)
+        assertEquals(Phase.REVIEW, Rules.play(full, 0, Rules.stopMove(full)).phase)
+        assertEquals(12, Rules.points(full)[0].size)
     }
 
     @Test
     fun thePhoneKnowsWordsForEveryLetter() {
         assertEquals(19, Words.letters.size)
-        for (letter in Words.letters) {
-            val lists = Words.of(letter)
-            assertEquals("$letter", 4, lists.size)
-            for (list in lists) assertTrue("$letter $list", list.size >= 4 && list.toSet().size == list.size && list.all { Rules.fits(it, letter) })
+        for ((column, words) in Words.byColumn) {
+            assertEquals(column, words.size, words.map(Rules::plain).toSet().size)
+            for (word in words) assertTrue("$column: $word", word.length <= Rules.WORD_LENGTH && Words.letters.any { Rules.fits(word, it) })
+            val known = Words.letters.map { Words.of(column, it).size }
+            if (column in Words.classic) assertTrue("$column $known", known.all { it >= 4 }) else assertTrue("$column $known", known.count { it > 0 } >= 15)
         }
     }
 
