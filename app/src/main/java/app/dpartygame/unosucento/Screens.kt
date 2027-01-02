@@ -1,7 +1,6 @@
 package app.dpartygame.unosucento
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -68,6 +67,7 @@ import app.dpartygame.Ivory
 import app.dpartygame.Vermilion
 import app.dpartygame.impostore.Body
 import app.dpartygame.impostore.Headline
+import app.dpartygame.impostore.GameBar
 import app.dpartygame.impostore.Page
 import app.dpartygame.impostore.Pawn
 import app.dpartygame.lan.Explain
@@ -94,7 +94,6 @@ import com.flaviocecca.ondalunga.ui.LogoWord
 import com.flaviocecca.ondalunga.ui.Panel
 import com.flaviocecca.ondalunga.ui.PushKey
 import com.flaviocecca.ondalunga.ui.Raised
-import com.flaviocecca.ondalunga.ui.RoundIconButton
 import com.flaviocecca.ondalunga.ui.Toggle
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -155,7 +154,6 @@ fun UnoSuCentoApp(vm: UnoSuCentoViewModel = viewModel()) {
 
 @Composable
 private fun SetupPage(vm: UnoSuCentoViewModel) {
-    val activity = LocalActivity.current
     val focus = LocalFocusManager.current
     var rules by rememberSaveable { mutableStateOf(false) }
     if (rules) RulesDialog { rules = false }
@@ -163,12 +161,8 @@ private fun SetupPage(vm: UnoSuCentoViewModel) {
     Page(footer = {
         if (vm.lan) MainButton(if (vm.name.isBlank()) "Prima scrivi il tuo nome" else "Crea una stanza", Colors, vm.name.isNotBlank() && !vm.joining) { focus.clearFocus(); vm.openRoom() }
         else MainButton("Gioca", Colors) { focus.clearFocus(); vm.playAlone() }
-    }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            RoundIconButton("←", "Torna a D Party Game", { activity?.finish() }, StudioKey)
-            Art(Modifier.size(132.dp, 100.dp), 100f, 76f) { onePercent(0f) }
-            RoundIconButton("?", "Come si gioca", { rules = true }, StudioKey)
-        }
+    }, header = { GameBar(StudioKey) { rules = true } }) {
+        Art(Modifier.size(132.dp, 100.dp), 100f, 76f) { onePercent(0f) }
         val intro = remember { Animatable(0f) }
         LaunchedEffect(Unit) { intro.animateTo(1f, tween(1100, easing = LinearEasing)) }
         Column(

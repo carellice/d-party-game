@@ -102,6 +102,8 @@ import com.flaviocecca.ondalunga.ui.LogoInk
 import com.flaviocecca.ondalunga.ui.LogoWord
 import com.flaviocecca.ondalunga.ui.Panel
 import com.flaviocecca.ondalunga.ui.PushKey
+import com.flaviocecca.ondalunga.ui.BackKey
+import com.flaviocecca.ondalunga.ui.CornerKey
 import com.flaviocecca.ondalunga.ui.RoundIconButton
 import com.flaviocecca.ondalunga.ui.Toggle
 import kotlin.math.PI
@@ -184,6 +186,16 @@ internal fun Page(footer: @Composable ColumnScope.() -> Unit, header: @Composabl
     }
 }
 
+/** [Page] header of a game's first page: back to the lobby on the left, the rules on the right. */
+@Composable
+internal fun GameBar(color: Color, onRules: () -> Unit) {
+    val activity = LocalActivity.current
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        BackKey({ activity?.finish() }, color)
+        RoundIconButton("?", "Come si gioca", onRules, color, CornerKey)
+    }
+}
+
 @Composable
 private fun MainButton(text: String, enabled: Boolean = true, onClick: () -> Unit) =
     ChunkyButton(text, onClick, color = Vermilion, contentColor = Ivory, enabled = enabled, disabledColor = Quiet)
@@ -216,18 +228,13 @@ private fun RestlessMask(modifier: Modifier) {
 @Composable
 private fun SetupPage(vm: ImpostoreViewModel) {
     val setup = vm.setup
-    val host = LocalActivity.current
     var rules by rememberSaveable { mutableStateOf(false) }
     var categories by rememberSaveable { mutableStateOf(false) }
     if (rules) RulesDialog { rules = false }
     if (categories) CategoriesDialog(setup.categories, { vm.configure { s -> s.copy(categories = it) } }) { categories = false }
 
-    Page(footer = { MainButton("Dai le carte") { vm.deal() } }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            RoundIconButton("←", "Torna a D Party Game", { host?.finish() }, FeltKey)
-            RestlessMask(Modifier.size(124.dp, 72.dp))
-            RoundIconButton("?", "Come si gioca", { rules = true }, FeltKey)
-        }
+    Page(footer = { MainButton("Dai le carte") { vm.deal() } }, header = { GameBar(FeltKey) { rules = true } }) {
+        RestlessMask(Modifier.size(124.dp, 72.dp))
         val intro = remember { Animatable(0f) }
         LaunchedEffect(Unit) { intro.animateTo(1f, tween(900)) }
         LogoWord(

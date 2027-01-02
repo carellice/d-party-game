@@ -248,7 +248,7 @@ private fun HomeScreen(
                     )
                 }
             }
-            RoundIconButton("←", "Torna a D Party Game", { host?.finish() })
+            BackKey({ host?.finish() })
         }
 
         Toggle(

@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,7 +56,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -298,13 +301,42 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 @Composable
-fun RoundIconButton(glyph: String, description: String, onClick: () -> Unit, color: Color = Slate) {
+fun RoundIconButton(glyph: String, description: String, onClick: () -> Unit, color: Color = Slate, size: Dp = 38.dp) {
     PushKey(
         onClick, color,
-        Modifier.size(width = 38.dp, height = 41.dp),
+        Modifier.size(width = size, height = size + 3.dp),
         depth = 3.dp, shape = CircleShape, description = description,
     ) {
-        Text(glyph, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(glyph, fontSize = 16.sp * (size / 38.dp), fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Size of the keys in the top corners of a game. */
+val CornerKey = 46.dp
+
+/** Leaves the game for the lobby. The arrow is drawn: the one in the font is thin and sits low. */
+@Composable
+fun BackKey(onClick: () -> Unit, color: Color = Slate) {
+    val ink = LocalContentColor.current
+    PushKey(
+        onClick, color,
+        Modifier.size(width = CornerKey, height = CornerKey + 4.dp),
+        depth = 4.dp, shape = CircleShape, description = "Torna a D Party Game",
+    ) {
+        Canvas(Modifier.size(22.dp)) {
+            val (w, h) = size
+            val arrow = Path().apply {
+                moveTo(w * 0.92f, h / 2)
+                lineTo(w * 0.1f, h / 2)
+                moveTo(w * 0.45f, h * 0.15f)
+                lineTo(w * 0.1f, h / 2)
+                lineTo(w * 0.45f, h * 0.85f)
+            }
+            val stroke = Stroke(3.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            // same raised look as the letters of the logos
+            translate(top = 2.dp.toPx()) { drawPath(arrow, lerp(color, Color.Black, 0.5f), style = stroke) }
+            drawPath(arrow, ink, style = stroke)
+        }
     }
 }
 

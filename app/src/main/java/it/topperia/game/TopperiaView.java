@@ -1161,7 +1161,7 @@ public final class TopperiaView extends ViewGroup {
             case "gem":a.moveTo(2,8);a.lineTo(6,2);a.lineTo(18,2);a.lineTo(22,8);a.lineTo(12,22);a.close();c.drawPath(a,p);c.drawLine(2,8,22,8,p);c.drawLine(8,8,12,22,p);c.drawLine(16,8,12,22,p);break;
             case "park":case "leaf":a.moveTo(12,2);a.lineTo(4,12);a.lineTo(8,12);a.lineTo(2,19);a.lineTo(22,19);a.lineTo(16,12);a.lineTo(20,12);a.close();c.drawPath(a,p);c.drawLine(12,19,12,23,p);break;
             case "rocket":a.moveTo(12,1);a.cubicTo(5,5,7,13,8,17);a.lineTo(16,17);a.cubicTo(17,13,19,5,12,1);a.close();c.drawPath(a,p);c.drawCircle(12,8,2,p);c.drawLine(10,20,9,23,p);c.drawLine(14,20,15,23,p);c.drawLine(7,11,3,18,p);c.drawLine(17,11,21,18,p);break;
-            case "back":a.moveTo(15,4);a.lineTo(7,12);a.lineTo(15,20);c.drawPath(a,p);break;
+            case "back":p.setStrokeWidth(3.4f);a.moveTo(21,12);a.lineTo(4,12);a.moveTo(11,5);a.lineTo(4,12);a.lineTo(11,19);c.drawPath(a,p);break;
             case "next":a.moveTo(9,4);a.lineTo(17,12);a.lineTo(9,20);c.drawPath(a,p);break;
             case "close":c.drawLine(6,6,18,18,p);c.drawLine(18,6,6,18,p);break;
             case "check":p.setStrokeWidth(2.6f);a.moveTo(5,12.5f);a.lineTo(10,17.5f);a.lineTo(19,7);c.drawPath(a,p);break;

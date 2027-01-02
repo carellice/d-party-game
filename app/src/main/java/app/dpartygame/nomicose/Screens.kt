@@ -1,7 +1,6 @@
 package app.dpartygame.nomicose
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -73,6 +72,7 @@ import app.dpartygame.Ivory
 import app.dpartygame.Vermilion
 import app.dpartygame.impostore.Body
 import app.dpartygame.impostore.Headline
+import app.dpartygame.impostore.GameBar
 import app.dpartygame.impostore.Page
 import app.dpartygame.impostore.Pawn
 import app.dpartygame.lan.Explain
@@ -168,7 +168,6 @@ private fun Tile(letter: Char, size: Dp, modifier: Modifier = Modifier) = Raised
 
 @Composable
 private fun SetupPage(vm: NomiCoseViewModel) {
-    val activity = LocalActivity.current
     val focus = LocalFocusManager.current
     var rules by rememberSaveable { mutableStateOf(false) }
     if (rules) RulesDialog { rules = false }
@@ -177,12 +176,8 @@ private fun SetupPage(vm: NomiCoseViewModel) {
     Page(footer = {
         if (vm.lan) MainButton(if (vm.name.isBlank()) "Prima scrivi il tuo nome" else "Crea una stanza", ready) { focus.clearFocus(); vm.openRoom() }
         else MainButton("Gioca") { focus.clearFocus(); vm.playAlone() }
-    }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            RoundIconButton("←", "Torna a D Party Game", { activity?.finish() }, SeaKey)
-            Art(Modifier.size(124.dp, 94.dp), 100f, 76f) { notepad(0f) }
-            RoundIconButton("?", "Come si gioca", { rules = true }, SeaKey)
-        }
+    }, header = { GameBar(SeaKey) { rules = true } }) {
+        Art(Modifier.size(124.dp, 94.dp), 100f, 76f) { notepad(0f) }
         val intro = remember { Animatable(0f) }
         LaunchedEffect(Unit) { intro.animateTo(1f, tween(1100, easing = LinearEasing)) }
         Column(
